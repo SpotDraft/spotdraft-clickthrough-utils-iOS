@@ -286,9 +286,9 @@ The app demonstrates the entire user journey, from selecting a layout to success
     <td align="center"><strong>3. Welcome Screen</strong></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://github.com/tequity-tech/spotdraft-ios-clickwrap-impl/blob/refactor/ReadmeAssets/img_landing_view.png?raw=true" alt="Demo App Landing Screen" width="220"/></td>
+    <td align="center"><img src="https://github.com/tequity-tech/spotdraft-ios-clickwrap-impl/blob/refactor/ReadmeAssets/img_landing_screen.png?raw=true" alt="Demo App Landing Screen" width="220"/></td>
     <td align="center"><img src="https://github.com/tequity-tech/spotdraft-ios-clickwrap-impl/blob/refactor/ReadmeAssets/img_multi_view.png?raw=true" alt="Demo App Policy Screen" width="220"/></td>
-    <td align="center"><img src="https://github.com/tequity-tech/spotdraft-ios-clickwrap-impl/blob/refactor/ReadmeAssets/img_welcome_view.png?raw=true" alt="Demo App Welcome Screen" width="220"/></td>
+    <td align="center"><img src="https://github.com/tequity-tech/spotdraft-ios-clickwrap-impl/blob/refactor/ReadmeAssets/img_welcome_screen.png?raw=true" alt="Demo App Welcome Screen" width="220"/></td>
   </tr>
   <tr>
     <td>The user selects which display type to test. Each button has a unique <code>clickwrapId</code> associated with it.</td>
