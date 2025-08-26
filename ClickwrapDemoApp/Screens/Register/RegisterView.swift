@@ -3,24 +3,41 @@ import SwiftUI
 /**
  The main registration view, responsible for displaying user input fields and the dynamic clickwrap UI.
  
- This view features a modern, clean design and provides a user-friendly validation experience.
- It is driven entirely by the state published from its `RegisterViewModel` and delegates all user
- actions to the view model to handle the underlying logic.
+ This view is driven entirely by the state published from its `RegisterViewModel` and delegates all
+ user actions to the view model to handle the underlying logic. It adapts its layout based on the
+ `Clickwrap` data model it receives.
  */
 struct RegisterView: View {
         
+    // MARK: - Properties
+    
+    /// The ViewModel that manages the state and logic for this view.
     @StateObject private var viewModel: RegisterViewModel
+    
+    /// Tracks which text field is currently focused to manage the keyboard.
     @FocusState private var focusedField: Field?
+    
+    /// An environment value used to dismiss the view programmatically.
     @Environment(\.dismiss) private var dismiss
     
+    /// An enumeration to identify the focusable text fields in the form.
     private enum Field: Hashable {
         case firstName, email, password
     }
+    
+    // MARK: - Initializer
         
+    /**
+     Initializes the view and its StateObject ViewModel.
+     
+     - Parameter clickwrapId: The unique identifier for the clickwrap configuration to be loaded.
+     */
     init(clickwrapId: String) {
         _viewModel = StateObject(wrappedValue: RegisterViewModel(clickwrapId: clickwrapId))
     }
         
+    // MARK: - Body
+    
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -43,37 +60,43 @@ struct RegisterView: View {
             .padding()
         }
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
-        .navigationTitle("Create Account") // LOCALIZED
+        .navigationTitle("Create Account")
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(isPresented: $viewModel.registrationSuccess) {
+            // Presents the WelcomeView modally upon successful registration.
             WelcomeView(userName: viewModel.firstName) { dismiss() }
         }
         .onTapGesture {
+            // Dismisses the keyboard when the user taps outside of a text field.
             focusedField = nil
         }
     }
         
+    // MARK: - Private View Components
+    
+    /// The title and subtitle section for the registration screen.
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Create Your Account") // LOCALIZED
+            Text("Create Your Account")
                 .font(.largeTitle.weight(.bold))
-            Text("Fill in the details below to get started.") // LOCALIZED
+            Text("Fill in the details below to get started.")
                 .font(.subheadline)
                 .foregroundColor(.secondary)
         }
         .padding(.bottom, 10)
     }
     
+    /// The group of `TextField` and `SecureField` for user data entry.
     private var userInputFields: some View {
         VStack(spacing: 16) {
-            TextField("First Name", text: $viewModel.firstName) // LOCALIZED
-                .styled()
+            TextField("First Name", text: $viewModel.firstName)
+                .styled() // Applies a custom view modifier for consistent styling.
                 .textContentType(.name)
                 .focused($focusedField, equals: .firstName)
                 .submitLabel(.next)
-                .onSubmit { focusedField = .email }
+                .onSubmit { focusedField = .email } // Moves focus to the next field on return.
 
-            TextField("Email Address", text: $viewModel.email) // LOCALIZED
+            TextField("Email Address", text: $viewModel.email)
                 .styled()
                 .keyboardType(.emailAddress)
                 .autocapitalization(.none)
@@ -82,15 +105,16 @@ struct RegisterView: View {
                 .submitLabel(.next)
                 .onSubmit { focusedField = .password }
 
-            SecureField("Password", text: $viewModel.password) // LOCALIZED
+            SecureField("Password", text: $viewModel.password)
                 .styled()
                 .textContentType(.newPassword)
                 .focused($focusedField, equals: .password)
                 .submitLabel(.done)
-                .onSubmit { Task { await viewModel.registerUser() } }
+                .onSubmit { Task { await viewModel.registerUser() } } // Triggers registration on return.
         }
     }
     
+    /// A view that displays a formatted error message.
     private func errorMessageView(_ message: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
@@ -108,17 +132,18 @@ struct RegisterView: View {
         .transition(.opacity.animation(.easeInOut))
     }
     
+    /// The section responsible for displaying either a loading indicator or the clickwrap policies.
     private var clickwrapSection: some View {
         Group {
             if viewModel.isLoading && viewModel.clickwrap == nil {
-                ProgressView("Loading policies...") // LOCALIZED
+                ProgressView("Loading policies...")
                     .frame(maxWidth: .infinity, minHeight: 100)
             } else if let clickwrap = viewModel.clickwrap {
-                // CORRECTED: Wrap the content view in a container that forces leading alignment.
                 VStack {
                     clickwrapContentView(for: clickwrap)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading) // This ensures the content aligns to the start.
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // Intercepts URL open actions to track which agreements have been viewed.
                 .environment(\.openURL, OpenURLAction { url in
                     if let agreementId = viewModel.agreementUrlMap[url] {
                         viewModel.didViewAgreement(agreementId: agreementId, url: url)
@@ -129,17 +154,19 @@ struct RegisterView: View {
         }
     }
     
+    /// The main submission button for the form.
     private var createAccountButton: some View {
         Button(action: {
             focusedField = nil
             Task { await viewModel.registerUser() }
         }) {
             ZStack {
+                // Shows a spinner inside the button during the submission process.
                 if viewModel.isLoading && viewModel.clickwrap != nil {
                     ProgressView()
                         .progressViewStyle(CircularProgressViewStyle(tint: .white))
                 } else {
-                    Text("Create Account") // LOCALIZED
+                    Text("Create Account")
                         .fontWeight(.semibold)
                 }
             }
@@ -152,6 +179,12 @@ struct RegisterView: View {
         }
     }
     
+    /**
+     A view builder that dynamically renders the correct clickwrap UI based on the `displayType`.
+     
+     - Parameter clickwrap: The `Clickwrap` data model containing the policies and display configuration.
+     - Returns: A view representing the required legal consent UI.
+     */
     @ViewBuilder
     private func clickwrapContentView(for clickwrap: Clickwrap) -> some View {
         switch clickwrap.displayType {
@@ -185,13 +218,15 @@ struct RegisterView: View {
                 )
             }
         case .unknown:
-            Text("Unsupported clickwrap format.") // LOCALIZED
+            Text("Unsupported clickwrap format.")
                 .foregroundColor(.red)
         }
     }
 }
 
 // MARK: - Custom View Modifier for TextField Styling
+
+/// A `ViewModifier` that applies a consistent visual style to text fields.
 private struct StyledTextField: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -205,6 +240,7 @@ private struct StyledTextField: ViewModifier {
     }
 }
 
+/// An extension to make the `StyledTextField` modifier easier to apply.
 private extension View {
     func styled() -> some View {
         self.modifier(StyledTextField())
