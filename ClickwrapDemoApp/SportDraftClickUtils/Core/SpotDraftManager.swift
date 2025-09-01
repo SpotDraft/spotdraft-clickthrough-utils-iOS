@@ -60,14 +60,40 @@ public actor SpotDraftManager {
      Call this method when a user taps a hyperlink that leads to a legal document. This
      updates the internal state and is crucial for compliance tracking.
      
-     - Parameter agreementId: The unique ID of the agreement that was viewed.
+     - Parameters:
+       - agreementId: The unique ID of the agreement that was viewed.
+       - url: The URL of the agreement document that was opened.
      */
-     public func viewAgreement(agreementId: Int) {
-         guard let service = self.service else { return }
-         Logger.shared.log(level: .debug, "User viewed agreement:", agreementId)
-         service.markAgreementAsViewed(agreementId: agreementId)
-     }
+    public func markAgreementAsViewed(agreementId: Int, url: URL) {
+        guard let service = self.service else { return }
+        Logger.shared.log(level: .debug, "User viewed agreement:", agreementId)
+        
+        service.markAgreementAsViewed(agreementId: agreementId, url: url)
+        
+        Task { await notify { $0.onAgreementViewed(agreementId: agreementId, url: url) } }
+    }
+    
+    /**
+     Toggles the acceptance state of a policy.
      
+     This method handles the logic for both single and multiple checkbox display types.
+     It updates the internal state and notifies the listener of any relevant changes.
+     
+     - Parameter policyId: The unique ID of the policy to be toggled.
+     */
+    public func togglePolicyAcceptance(policyId: Int) {
+        guard let service = self.service else { return }
+        
+        if let policies = service.toggleAcceptance(policyId: policyId) {
+            Task {
+                for policy in policies {
+                    await notify { $0.onAcceptanceChange(policyId: policy.id, isAccepted: policy.isAccepted) }
+                }
+                await notify { $0.onAllRequiredAcceptedChange(allAccepted: service.validateAllRequiredAccepted()) }
+            }
+        }
+    }
+    
     /**
      Loads the clickwrap configuration and policies from the SpotDraft API.
      
@@ -81,7 +107,12 @@ public actor SpotDraftManager {
         do {
             try await service.loadClickwrap()
             if let data = service.clickwrap {
-                await notify { $0.onReady(clickwrap: data) }
+                // For inline display types, automatically accept all policies.
+                if data.displayType == .inline {
+                    let requiredPolicies = data.policies.filter(\.isRequired)
+                    service.updateAcceptanceStates(for: requiredPolicies.map { p in var mutablePolicy = p; mutablePolicy.isAccepted = true; return mutablePolicy })
+                }
+                await notify { $0.onReady(clickwrap: service.clickwrap!) }
                 await notify { $0.onAllRequiredAcceptedChange(allAccepted: service.validateAllRequiredAccepted()) }
             }
         } catch {
@@ -119,26 +150,6 @@ public actor SpotDraftManager {
         }
     }
     
-    /**
-     Informs the utils about changes in policy acceptance states from the UI.
-     
-     Call this method whenever a user toggles a checkbox in your UI. The utils update
-     internal state and notify the listener of any relevant changes.
-     
-     - Parameter policies: An array of `Policy` objects with their new `isAccepted` state.
-     */
-    public func acceptPolicies(_ policies: [Policy]) {
-        guard let service = self.service else { return }
-        service.updateAcceptanceStates(for: policies)
-        
-        Task {
-            for policy in policies {
-                await notify { $0.onAcceptanceChange(policyId: policy.id, isAccepted: policy.isAccepted) }
-            }
-            await notify { $0.onAllRequiredAcceptedChange(allAccepted: service.validateAllRequiredAccepted()) }
-        }
-    }
-        
     /// The currently loaded clickwrap data, or `nil` if not yet loaded or an error occurred.
     public var clickwrap: Clickwrap? {
         get async { service?.clickwrap }
@@ -148,7 +159,7 @@ public actor SpotDraftManager {
     public var isAllRequiredAccepted: Bool {
         get async { service?.validateAllRequiredAccepted() ?? false }
     }
-        
+    
     /// Safely notifies the listener on the main thread.
     private func notify(_ block: @escaping @MainActor (ClickwrapListener) -> Void) async {
         if let listener = self.listener {

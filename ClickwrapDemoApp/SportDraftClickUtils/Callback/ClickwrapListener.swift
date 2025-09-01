@@ -49,4 +49,13 @@ public protocol ClickwrapListener: AnyObject {
      - Parameter error: The `ClickwrapError` that occurred.
      */
     func onError(_ error: Error)
+    
+    /**
+     Called when a user has viewed an agreement's full text via a URL.
+     
+     - Parameters:
+       - agreementId: The unique ID of the agreement that was viewed.
+       - url: The URL of the agreement document that was opened.
+     */
+    func onAgreementViewed(agreementId: Int, url: URL)
 }

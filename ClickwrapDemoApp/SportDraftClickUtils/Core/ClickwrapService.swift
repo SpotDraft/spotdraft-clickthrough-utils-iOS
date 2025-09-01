@@ -37,7 +37,7 @@ internal final class ClickwrapService {
      - Parameter userIdentifier: A unique string identifying the user.
      - Returns: An optional `String` containing the submission's public ID upon success.
      - Throws: `ClickwrapError.notInitialized` if the clickwrap data has not been loaded, or
-               `ClickwrapError.policiesNotAccepted` if validation fails.
+              `ClickwrapError.policiesNotAccepted` if validation fails.
      */
     func submitAcceptance(userIdentifier: String) async throws -> String? {
         guard let data = clickwrap else { throw ClickwrapError.notInitialized }
@@ -70,7 +70,7 @@ internal final class ClickwrapService {
      Updates the `isViewed` state for a specific agreement in the local `clickwrap` model.
      - Parameter agreementId: The ID of the agreement to mark as viewed.
      */
-    func markAgreementAsViewed(agreementId: Int) {
+    func markAgreementAsViewed(agreementId: Int, url: URL) {
         guard var currentData = clickwrap else { return }
         
         if let index = currentData.agreements.firstIndex(where: { $0.id == agreementId }) {
@@ -81,7 +81,47 @@ internal final class ClickwrapService {
             }
         }
     }
-
+    
+    /**
+     Toggles the acceptance state of policies based on the clickwrap's display type.
+     
+     - Parameter policyId: The ID of the policy that was toggled.
+     - Returns: An array of `Policy` objects that were updated, or `nil` if no change occurred.
+     */
+    func toggleAcceptance(policyId: Int) -> [Policy]? {
+        guard var currentData = clickwrap else { return nil }
+        
+        switch currentData.displayType {
+        case .singleCheckbox:
+            let allRequiredPolicies = currentData.policies.filter(\.isRequired)
+            let shouldAcceptAll = !validateAllRequiredAccepted()
+            
+            var updatedPolicies: [Policy] = []
+            for i in currentData.policies.indices where currentData.policies[i].isRequired {
+                currentData.policies[i].isAccepted = shouldAcceptAll
+                updatedPolicies.append(currentData.policies[i])
+            }
+            self.clickwrap = currentData
+            return updatedPolicies
+            
+        case .multipleCheckboxes:
+            if let index = currentData.policies.firstIndex(where: { $0.id == policyId }) {
+                currentData.policies[index].isAccepted.toggle()
+                let updatedPolicy = currentData.policies[index]
+                self.clickwrap = currentData
+                return [updatedPolicy]
+            }
+            return nil
+            
+        case .inline:
+            // No action needed for inline display type
+            return nil
+            
+        case .unknown:
+            return nil
+        }
+    }
+    
     /**
      Validates if all policies marked as `isRequired` have been accepted.
      This method serves as the single source of truth for overall acceptance status.

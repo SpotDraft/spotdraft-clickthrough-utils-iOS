@@ -6,30 +6,6 @@
 	objectVersion = 77;
 	objects = {
 
-/* Begin PBXBuildFile section */
-		A34BED1A2E5C80E8002EA157 /* ClickwrapRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BED172E5C80E8002EA157 /* ClickwrapRepository.swift */; };
-		A34BED1B2E5C80E8002EA157 /* SubmissionResponseModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BED102E5C80E8002EA157 /* SubmissionResponseModel.swift */; };
-		A34BED1C2E5C80E8002EA157 /* ClickwrapError.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BED052E5C80E8002EA157 /* ClickwrapError.swift */; };
-		A34BED1D2E5C80E8002EA157 /* Logger.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BED072E5C80E8002EA157 /* Logger.swift */; };
-		A34BED1E2E5C80E8002EA157 /* UtilsConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BECF92E5C80E8002EA157 /* UtilsConstants.swift */; };
-		A34BED1F2E5C80E8002EA157 /* ClickwrapResponseModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BED0F2E5C80E8002EA157 /* ClickwrapResponseModel.swift */; };
-		A34BED202E5C80E8002EA157 /* ClickwrapMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BECFE2E5C80E8002EA157 /* ClickwrapMapper.swift */; };
-		A34BED212E5C80E8002EA157 /* ClickwrapListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BECF52E5C80E8002EA157 /* ClickwrapListener.swift */; };
-		A34BED222E5C80E8002EA157 /* NetworkClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BED122E5C80E8002EA157 /* NetworkClient.swift */; };
-		A34BED232E5C80E8002EA157 /* ClickwrapService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BECFB2E5C80E8002EA157 /* ClickwrapService.swift */; };
-		A34BED242E5C80E8002EA157 /* RequestHeaderFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BED142E5C80E8002EA157 /* RequestHeaderFactory.swift */; };
-		A34BED252E5C80E8002EA157 /* Agreement.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BED002E5C80E8002EA157 /* Agreement.swift */; };
-		A34BED262E5C80E8002EA157 /* Clickwrap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BED012E5C80E8002EA157 /* Clickwrap.swift */; };
-		A34BED272E5C80E8002EA157 /* ClickwrapEventHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BECF42E5C80E8002EA157 /* ClickwrapEventHandler.swift */; };
-		A34BED282E5C80E8002EA157 /* Policy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BED022E5C80E8002EA157 /* Policy.swift */; };
-		A34BED292E5C80E8002EA157 /* APIEndpoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BED0D2E5C80E8002EA157 /* APIEndpoint.swift */; };
-		A34BED2A2E5C80E8002EA157 /* SpotDraftManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BECFC2E5C80E8002EA157 /* SpotDraftManager.swift */; };
-		A34BED2B2E5C80E8002EA157 /* ClickwrapConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BECF72E5C80E8002EA157 /* ClickwrapConfig.swift */; };
-		A34BED2C2E5C80E8002EA157 /* TextFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BED0A2E5C80E8002EA157 /* TextFormatter.swift */; };
-		A34BED2D2E5C80E8002EA157 /* JSONCoders.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BED092E5C80E8002EA157 /* JSONCoders.swift */; };
-		A34BED2E2E5C80E8002EA157 /* NetworkMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A34BED132E5C80E8002EA157 /* NetworkMonitor.swift */; };
-/* End PBXBuildFile section */
-
 /* Begin PBXContainerItemProxy section */
 		A34BECC22E5C7F19002EA157 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -48,30 +24,9 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A34BECF42E5C80E8002EA157 /* ClickwrapEventHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickwrapEventHandler.swift; sourceTree = "<group>"; };
-		A34BECF52E5C80E8002EA157 /* ClickwrapListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickwrapListener.swift; sourceTree = "<group>"; };
-		A34BECF72E5C80E8002EA157 /* ClickwrapConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickwrapConfig.swift; sourceTree = "<group>"; };
-		A34BECF92E5C80E8002EA157 /* UtilsConstants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UtilsConstants.swift; sourceTree = "<group>"; };
-		A34BECFB2E5C80E8002EA157 /* ClickwrapService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickwrapService.swift; sourceTree = "<group>"; };
-		A34BECFC2E5C80E8002EA157 /* SpotDraftManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotDraftManager.swift; sourceTree = "<group>"; };
-		A34BECFE2E5C80E8002EA157 /* ClickwrapMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickwrapMapper.swift; sourceTree = "<group>"; };
-		A34BED002E5C80E8002EA157 /* Agreement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Agreement.swift; sourceTree = "<group>"; };
-		A34BED012E5C80E8002EA157 /* Clickwrap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clickwrap.swift; sourceTree = "<group>"; };
-		A34BED022E5C80E8002EA157 /* Policy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Policy.swift; sourceTree = "<group>"; };
-		A34BED052E5C80E8002EA157 /* ClickwrapError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickwrapError.swift; sourceTree = "<group>"; };
-		A34BED072E5C80E8002EA157 /* Logger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Logger.swift; sourceTree = "<group>"; };
-		A34BED092E5C80E8002EA157 /* JSONCoders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONCoders.swift; sourceTree = "<group>"; };
-		A34BED0A2E5C80E8002EA157 /* TextFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextFormatter.swift; sourceTree = "<group>"; };
-		A34BED0D2E5C80E8002EA157 /* APIEndpoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIEndpoint.swift; sourceTree = "<group>"; };
-		A34BED0F2E5C80E8002EA157 /* ClickwrapResponseModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickwrapResponseModel.swift; sourceTree = "<group>"; };
-		A34BED102E5C80E8002EA157 /* SubmissionResponseModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubmissionResponseModel.swift; sourceTree = "<group>"; };
-		A34BED122E5C80E8002EA157 /* NetworkClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkClient.swift; sourceTree = "<group>"; };
-		A34BED132E5C80E8002EA157 /* NetworkMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkMonitor.swift; sourceTree = "<group>"; };
-		A34BED142E5C80E8002EA157 /* RequestHeaderFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RequestHeaderFactory.swift; sourceTree = "<group>"; };
-		A34BED172E5C80E8002EA157 /* ClickwrapRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClickwrapRepository.swift; sourceTree = "<group>"; };
-		A3E2D7592E5DAE3700C43E75 /* ClickwrapDemoApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; name = ClickwrapDemoApp.app; path = "/Users/himanshu/iOS Project/spotdraft-ios-clickwrap-impl/build/Debug/ClickwrapDemoApp.app"; sourceTree = "<absolute>"; };
-		A3E2D75A2E5DAE3700C43E75 /* ClickwrapDemoAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; name = ClickwrapDemoAppTests.xctest; path = "/Users/himanshu/iOS Project/spotdraft-ios-clickwrap-impl/build/Debug/ClickwrapDemoApp.app/Contents/PlugIns/ClickwrapDemoAppTests.xctest"; sourceTree = "<absolute>"; };
-		A3E2D75B2E5DAE3700C43E75 /* ClickwrapDemoAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; name = ClickwrapDemoAppUITests.xctest; path = "/Users/himanshu/iOS Project/spotdraft-ios-clickwrap-impl/build/Debug/ClickwrapDemoAppUITests-Runner.app/Contents/PlugIns/ClickwrapDemoAppUITests.xctest"; sourceTree = "<absolute>"; };
+		A335168A2E6154F200403D27 /* ClickwrapDemoApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; name = ClickwrapDemoApp.app; path = "/Users/himanshu/iOS Project/spotdraft-ios-clickwrap-impl/build/Debug/ClickwrapDemoApp.app"; sourceTree = "<absolute>"; };
+		A335168B2E6154F200403D27 /* ClickwrapDemoAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; name = ClickwrapDemoAppTests.xctest; path = "/Users/himanshu/iOS Project/spotdraft-ios-clickwrap-impl/build/Debug/ClickwrapDemoApp.app/Contents/PlugIns/ClickwrapDemoAppTests.xctest"; sourceTree = "<absolute>"; };
+		A335168C2E6154F200403D27 /* ClickwrapDemoAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; name = ClickwrapDemoAppUITests.xctest; path = "/Users/himanshu/iOS Project/spotdraft-ios-clickwrap-impl/build/Debug/ClickwrapDemoAppUITests-Runner.app/Contents/PlugIns/ClickwrapDemoAppUITests.xctest"; sourceTree = "<absolute>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -131,164 +86,7 @@
 			children = (
 				A3A8E9D52E5C827000C85276 /* ReadmeAssets */,
 				A34BECB22E5C7F16002EA157 /* ClickwrapDemoApp */,
-				A34BED192E5C80E8002EA157 /* Utility */,
 			);
-			sourceTree = "<group>";
-		};
-		A34BECF62E5C80E8002EA157 /* Callback */ = {
-			isa = PBXGroup;
-			children = (
-				A34BECF42E5C80E8002EA157 /* ClickwrapEventHandler.swift */,
-				A34BECF52E5C80E8002EA157 /* ClickwrapListener.swift */,
-			);
-			path = Callback;
-			sourceTree = "<group>";
-		};
-		A34BECF82E5C80E8002EA157 /* Config */ = {
-			isa = PBXGroup;
-			children = (
-				A34BECF72E5C80E8002EA157 /* ClickwrapConfig.swift */,
-			);
-			path = Config;
-			sourceTree = "<group>";
-		};
-		A34BECFA2E5C80E8002EA157 /* Constant */ = {
-			isa = PBXGroup;
-			children = (
-				A34BECF92E5C80E8002EA157 /* UtilsConstants.swift */,
-			);
-			path = Constant;
-			sourceTree = "<group>";
-		};
-		A34BECFD2E5C80E8002EA157 /* Core */ = {
-			isa = PBXGroup;
-			children = (
-				A34BECFB2E5C80E8002EA157 /* ClickwrapService.swift */,
-				A34BECFC2E5C80E8002EA157 /* SpotDraftManager.swift */,
-			);
-			path = Core;
-			sourceTree = "<group>";
-		};
-		A34BECFF2E5C80E8002EA157 /* Mappers */ = {
-			isa = PBXGroup;
-			children = (
-				A34BECFE2E5C80E8002EA157 /* ClickwrapMapper.swift */,
-			);
-			path = Mappers;
-			sourceTree = "<group>";
-		};
-		A34BED032E5C80E8002EA157 /* Models */ = {
-			isa = PBXGroup;
-			children = (
-				A34BED002E5C80E8002EA157 /* Agreement.swift */,
-				A34BED012E5C80E8002EA157 /* Clickwrap.swift */,
-				A34BED022E5C80E8002EA157 /* Policy.swift */,
-			);
-			path = Models;
-			sourceTree = "<group>";
-		};
-		A34BED042E5C80E8002EA157 /* Domain */ = {
-			isa = PBXGroup;
-			children = (
-				A34BECFF2E5C80E8002EA157 /* Mappers */,
-				A34BED032E5C80E8002EA157 /* Models */,
-			);
-			path = Domain;
-			sourceTree = "<group>";
-		};
-		A34BED062E5C80E8002EA157 /* Errors */ = {
-			isa = PBXGroup;
-			children = (
-				A34BED052E5C80E8002EA157 /* ClickwrapError.swift */,
-			);
-			path = Errors;
-			sourceTree = "<group>";
-		};
-		A34BED082E5C80E8002EA157 /* Logger */ = {
-			isa = PBXGroup;
-			children = (
-				A34BED072E5C80E8002EA157 /* Logger.swift */,
-			);
-			path = Logger;
-			sourceTree = "<group>";
-		};
-		A34BED0B2E5C80E8002EA157 /* Utils */ = {
-			isa = PBXGroup;
-			children = (
-				A34BED092E5C80E8002EA157 /* JSONCoders.swift */,
-				A34BED0A2E5C80E8002EA157 /* TextFormatter.swift */,
-			);
-			path = Utils;
-			sourceTree = "<group>";
-		};
-		A34BED0C2E5C80E8002EA157 /* Helper */ = {
-			isa = PBXGroup;
-			children = (
-				A34BED062E5C80E8002EA157 /* Errors */,
-				A34BED082E5C80E8002EA157 /* Logger */,
-				A34BED0B2E5C80E8002EA157 /* Utils */,
-			);
-			path = Helper;
-			sourceTree = "<group>";
-		};
-		A34BED0E2E5C80E8002EA157 /* Endpoints */ = {
-			isa = PBXGroup;
-			children = (
-				A34BED0D2E5C80E8002EA157 /* APIEndpoint.swift */,
-			);
-			path = Endpoints;
-			sourceTree = "<group>";
-		};
-		A34BED112E5C80E8002EA157 /* Models */ = {
-			isa = PBXGroup;
-			children = (
-				A34BED0F2E5C80E8002EA157 /* ClickwrapResponseModel.swift */,
-				A34BED102E5C80E8002EA157 /* SubmissionResponseModel.swift */,
-			);
-			path = Models;
-			sourceTree = "<group>";
-		};
-		A34BED152E5C80E8002EA157 /* Services */ = {
-			isa = PBXGroup;
-			children = (
-				A34BED122E5C80E8002EA157 /* NetworkClient.swift */,
-				A34BED132E5C80E8002EA157 /* NetworkMonitor.swift */,
-				A34BED142E5C80E8002EA157 /* RequestHeaderFactory.swift */,
-			);
-			path = Services;
-			sourceTree = "<group>";
-		};
-		A34BED162E5C80E8002EA157 /* Networking */ = {
-			isa = PBXGroup;
-			children = (
-				A34BED0E2E5C80E8002EA157 /* Endpoints */,
-				A34BED112E5C80E8002EA157 /* Models */,
-				A34BED152E5C80E8002EA157 /* Services */,
-			);
-			path = Networking;
-			sourceTree = "<group>";
-		};
-		A34BED182E5C80E8002EA157 /* Repository */ = {
-			isa = PBXGroup;
-			children = (
-				A34BED172E5C80E8002EA157 /* ClickwrapRepository.swift */,
-			);
-			path = Repository;
-			sourceTree = "<group>";
-		};
-		A34BED192E5C80E8002EA157 /* Utility */ = {
-			isa = PBXGroup;
-			children = (
-				A34BECF62E5C80E8002EA157 /* Callback */,
-				A34BECF82E5C80E8002EA157 /* Config */,
-				A34BECFA2E5C80E8002EA157 /* Constant */,
-				A34BECFD2E5C80E8002EA157 /* Core */,
-				A34BED042E5C80E8002EA157 /* Domain */,
-				A34BED0C2E5C80E8002EA157 /* Helper */,
-				A34BED162E5C80E8002EA157 /* Networking */,
-				A34BED182E5C80E8002EA157 /* Repository */,
-			);
-			path = Utility;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -313,7 +111,7 @@
 			packageProductDependencies = (
 			);
 			productName = ClickwrapDemoApp;
-			productReference = A3E2D7592E5DAE3700C43E75 /* ClickwrapDemoApp.app */;
+			productReference = A335168A2E6154F200403D27 /* ClickwrapDemoApp.app */;
 			productType = "com.apple.product-type.application";
 		};
 		A34BECC02E5C7F19002EA157 /* ClickwrapDemoAppTests */ = {
@@ -333,7 +131,7 @@
 			packageProductDependencies = (
 			);
 			productName = ClickwrapDemoAppTests;
-			productReference = A3E2D75A2E5DAE3700C43E75 /* ClickwrapDemoAppTests.xctest */;
+			productReference = A335168B2E6154F200403D27 /* ClickwrapDemoAppTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 		A34BECCA2E5C7F19002EA157 /* ClickwrapDemoAppUITests */ = {
@@ -353,7 +151,7 @@
 			packageProductDependencies = (
 			);
 			productName = ClickwrapDemoAppUITests;
-			productReference = A3E2D75B2E5DAE3700C43E75 /* ClickwrapDemoAppUITests.xctest */;
+			productReference = A335168C2E6154F200403D27 /* ClickwrapDemoAppUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -429,27 +227,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A34BED1A2E5C80E8002EA157 /* ClickwrapRepository.swift in Sources */,
-				A34BED1B2E5C80E8002EA157 /* SubmissionResponseModel.swift in Sources */,
-				A34BED1C2E5C80E8002EA157 /* ClickwrapError.swift in Sources */,
-				A34BED1D2E5C80E8002EA157 /* Logger.swift in Sources */,
-				A34BED1E2E5C80E8002EA157 /* UtilsConstants.swift in Sources */,
-				A34BED1F2E5C80E8002EA157 /* ClickwrapResponseModel.swift in Sources */,
-				A34BED202E5C80E8002EA157 /* ClickwrapMapper.swift in Sources */,
-				A34BED212E5C80E8002EA157 /* ClickwrapListener.swift in Sources */,
-				A34BED222E5C80E8002EA157 /* NetworkClient.swift in Sources */,
-				A34BED232E5C80E8002EA157 /* ClickwrapService.swift in Sources */,
-				A34BED242E5C80E8002EA157 /* RequestHeaderFactory.swift in Sources */,
-				A34BED252E5C80E8002EA157 /* Agreement.swift in Sources */,
-				A34BED262E5C80E8002EA157 /* Clickwrap.swift in Sources */,
-				A34BED272E5C80E8002EA157 /* ClickwrapEventHandler.swift in Sources */,
-				A34BED282E5C80E8002EA157 /* Policy.swift in Sources */,
-				A34BED292E5C80E8002EA157 /* APIEndpoint.swift in Sources */,
-				A34BED2A2E5C80E8002EA157 /* SpotDraftManager.swift in Sources */,
-				A34BED2B2E5C80E8002EA157 /* ClickwrapConfig.swift in Sources */,
-				A34BED2C2E5C80E8002EA157 /* TextFormatter.swift in Sources */,
-				A34BED2D2E5C80E8002EA157 /* JSONCoders.swift in Sources */,
-				A34BED2E2E5C80E8002EA157 /* NetworkMonitor.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -2,31 +2,31 @@ import SwiftUI
 
 /**
  The main registration view, responsible for displaying user input fields and the dynamic clickwrap UI.
- 
+
  This view is driven entirely by the state published from its `RegisterViewModel` and delegates all
  user actions to the view model to handle the underlying logic. It adapts its layout based on the
  `Clickwrap` data model it receives.
  */
 struct RegisterView: View {
-        
+
     // MARK: - Properties
-    
+
     /// The ViewModel that manages the state and logic for this view.
     @StateObject private var viewModel: RegisterViewModel
-    
+
     /// Tracks which text field is currently focused to manage the keyboard.
     @FocusState private var focusedField: Field?
-    
+
     /// An environment value used to dismiss the view programmatically.
     @Environment(\.dismiss) private var dismiss
-    
+
     /// An enumeration to identify the focusable text fields in the form.
     private enum Field: Hashable {
         case firstName, email, password
     }
-    
+
     // MARK: - Initializer
-        
+
     /**
      Initializes the view and its StateObject ViewModel.
      
@@ -35,14 +35,14 @@ struct RegisterView: View {
     init(clickwrapId: String) {
         _viewModel = StateObject(wrappedValue: RegisterViewModel(clickwrapId: clickwrapId))
     }
-        
+
     // MARK: - Body
-    
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 header
-                
+
                 VStack(spacing: 24) {
                     userInputFields
                     
@@ -71,9 +71,9 @@ struct RegisterView: View {
             focusedField = nil
         }
     }
-        
-    // MARK: - Private View Components
     
+    // MARK: - Private View Components
+
     /// The title and subtitle section for the registration screen.
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -85,7 +85,7 @@ struct RegisterView: View {
         }
         .padding(.bottom, 10)
     }
-    
+
     /// The group of `TextField` and `SecureField` for user data entry.
     private var userInputFields: some View {
         VStack(spacing: 16) {
@@ -113,7 +113,7 @@ struct RegisterView: View {
                 .onSubmit { Task { await viewModel.registerUser() } } // Triggers registration on return.
         }
     }
-    
+
     /// A view that displays a formatted error message.
     private func errorMessageView(_ message: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
@@ -131,7 +131,7 @@ struct RegisterView: View {
         .cornerRadius(12)
         .transition(.opacity.animation(.easeInOut))
     }
-    
+
     /// The section responsible for displaying either a loading indicator or the clickwrap policies.
     private var clickwrapSection: some View {
         Group {
@@ -146,14 +146,14 @@ struct RegisterView: View {
                 // Intercepts URL open actions to track which agreements have been viewed.
                 .environment(\.openURL, OpenURLAction { url in
                     if let agreementId = viewModel.agreementUrlMap[url] {
-                        viewModel.didViewAgreement(agreementId: agreementId, url: url)
+                        Task { await viewModel.spotDraftManager.markAgreementAsViewed(agreementId: agreementId, url: url) }
                     }
                     return .systemAction(url)
                 })
             }
         }
     }
-    
+
     /// The main submission button for the form.
     private var createAccountButton: some View {
         Button(action: {
@@ -189,13 +189,15 @@ struct RegisterView: View {
     private func clickwrapContentView(for clickwrap: Clickwrap) -> some View {
         switch clickwrap.displayType {
         case .singleCheckbox:
-            if let firstPolicy = clickwrap.policies.first {
-                PolicyRow(
-                    isChecked: viewModel.allRequiredAccepted,
-                    text: firstPolicy.attributedString,
-                    showCheckbox: true,
-                    onTap: viewModel.didToggleAllRequiredPolicies
-                )
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(clickwrap.policies) { policy in
+                    PolicyRow(
+                        isChecked: policy.isAccepted,
+                        text: policy.attributedString,
+                        showCheckbox: true,
+                        onTap: { Task { await viewModel.spotDraftManager.togglePolicyAcceptance(policyId: policy.id) } }
+                    )
+                }
             }
         case .multipleCheckboxes:
             VStack(alignment: .leading, spacing: 12) {
@@ -204,7 +206,7 @@ struct RegisterView: View {
                         isChecked: policy.isAccepted,
                         text: policy.attributedString,
                         showCheckbox: true,
-                        onTap: { viewModel.didTogglePolicy(policyId: policy.id) }
+                        onTap: { Task { await viewModel.spotDraftManager.togglePolicyAcceptance(policyId: policy.id) } }
                     )
                 }
             }

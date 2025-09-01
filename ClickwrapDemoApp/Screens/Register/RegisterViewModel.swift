@@ -8,14 +8,14 @@ import SwiftUI
  1.  **State Management**: It holds and publishes all state required by the `RegisterView`.
  2.  **Business Logic**: It performs user input validation via clear, reusable computed properties.
  3.  **Coordination**: It initializes and communicates with the `SpotDraftManager`.
- 4.  **Event Handling**: It conforms to `ClickwrapListener` and `ClickwrapEventHandler` to manage
+ 4.  **Event Handling**: It conforms to `ClickwrapListener` to manage
      the flow of data and user actions between the view and the SpotDraft utility.
  */
 @MainActor
 final class RegisterViewModel: ObservableObject {
     
     // MARK: - Published Properties (State for the View)
-        
+            
     @Published var firstName: String = ""
     @Published var email: String = ""
     @Published var password: String = ""
@@ -26,12 +26,12 @@ final class RegisterViewModel: ObservableObject {
     @Published var allRequiredAccepted: Bool = false
     
     // MARK: - Computed Properties (Input Validation)
-        
+            
     /// Validates that the first name is not empty.
     var isFirstNameValid: Bool {
         !firstName.trimmingCharacters(in: .whitespaces).isEmpty
     }
-    
+
     /// Validates the email format using a regular expression.
     var isEmailValid: Bool {
         let emailRegex = "[A-Z0-9a-z._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,64}"
@@ -50,7 +50,7 @@ final class RegisterViewModel: ObservableObject {
     }
     
     // MARK: - Private Properties
-        
+            
     /// A map to quickly find an agreement's ID from its public URL, used for tracking views.
     private(set) var agreementUrlMap: [URL: Int] = [:]
     
@@ -58,10 +58,10 @@ final class RegisterViewModel: ObservableObject {
     private let clickwrapId: String
     
     /// A reference to the shared `SpotDraftManager` instance.
-    private let spotDraftManager = SpotDraftManager.shared
+    let spotDraftManager = SpotDraftManager.shared
     
     // MARK: - Initializer
-        
+            
     init(clickwrapId: String) {
         self.clickwrapId = clickwrapId
         // Kicks off the asynchronous setup and data fetching process upon initialization.
@@ -69,7 +69,7 @@ final class RegisterViewModel: ObservableObject {
     }
     
     // MARK: - Public Methods
-        
+            
     /// Handles the user's intent to register. It validates inputs and calls the `SpotDraftManager`.
     func registerUser() async {
         guard validateInputs() else { return }
@@ -85,7 +85,7 @@ final class RegisterViewModel: ObservableObject {
     }
     
     // MARK: - Private Helper Methods
-        
+            
     /// Initializes the `SpotDraftManager` with the required configuration and triggers the initial data load.
     private func setupAndFetch() async {
         isLoading = true
@@ -107,7 +107,7 @@ final class RegisterViewModel: ObservableObject {
             errorMessage = error.localizedDescription
         }
     }
-        
+    
     /// Validates all user inputs and updates the `errorMessage` property if any check fails.
     private func validateInputs() -> Bool {
         if !isFirstNameValid {
@@ -135,18 +135,6 @@ final class RegisterViewModel: ObservableObject {
     private func updateLocalState(from loadedClickwrap: Clickwrap) {
         var mutableClickwrap = loadedClickwrap
         
-        // For inline display types, automatically accept all required policies.
-        if mutableClickwrap.displayType == .inline {
-            let requiredPolicies = mutableClickwrap.policies.filter(\.isRequired)
-            for policy in requiredPolicies {
-                if let index = mutableClickwrap.policies.firstIndex(where: { $0.id == policy.id }) {
-                    mutableClickwrap.policies[index].isAccepted = true
-                }
-            }
-            let autoAcceptedPolicies = requiredPolicies.map { p -> Policy in var mutablePolicy = p; mutablePolicy.isAccepted = true; return mutablePolicy }
-            notifyManagerOfAcceptanceChanges(policies: autoAcceptedPolicies)
-        }
-        
         // Creates a lookup map for URL -> agreementID for efficient view tracking.
         agreementUrlMap = Dictionary(
             uniqueKeysWithValues: mutableClickwrap.agreements.compactMap { agreement in
@@ -156,72 +144,7 @@ final class RegisterViewModel: ObservableObject {
         )
         
         self.clickwrap = mutableClickwrap
-        updateOverallAcceptanceState()
-    }
-    
-    /// Recalculates and updates the `allRequiredAccepted` property based on the current policy states.
-    private func updateOverallAcceptanceState() {
-        guard let currentPolicies = clickwrap?.policies else {
-            self.allRequiredAccepted = false
-            return
-        }
-        self.allRequiredAccepted = currentPolicies.filter(\.isRequired).allSatisfy(\.isAccepted)
-    }
-    
-    /// Notifies the `SpotDraftManager` of changes to policy acceptance states in a background task.
-    private func notifyManagerOfAcceptanceChanges(policies: [Policy]) {
-        guard !policies.isEmpty else { return }
-        Task { await spotDraftManager.acceptPolicies(policies) }
-    }
-}
-
-// MARK: - ClickwrapEventHandler Conformance
-extension RegisterViewModel: ClickwrapEventHandler {
-    
-    /// Handles the toggling of a single policy's acceptance state.
-    func didTogglePolicy(policyId: Int) {
-        guard var currentClickwrap = clickwrap,
-              let index = currentClickwrap.policies.firstIndex(where: { $0.id == policyId }) else { return }
-        
-        // Update local state immediately for a responsive UI.
-        currentClickwrap.policies[index].isAccepted.toggle()
-        self.clickwrap = currentClickwrap
-        
-        // Recalculate the overall acceptance state and notify the manager.
-        updateOverallAcceptanceState()
-        notifyManagerOfAcceptanceChanges(policies: [currentClickwrap.policies[index]])
-    }
-    
-    /// Handles the "select all" action for required policies, typically from a single checkbox.
-    func didToggleAllRequiredPolicies() {
-        guard var currentClickwrap = clickwrap, !currentClickwrap.policies.isEmpty else { return }
-        
-        let shouldAcceptAll = !allRequiredAccepted
-        var updatedPolicies: [Policy] = []
-        
-        for i in currentClickwrap.policies.indices where currentClickwrap.policies[i].isRequired {
-            currentClickwrap.policies[i].isAccepted = shouldAcceptAll
-            updatedPolicies.append(currentClickwrap.policies[i])
-        }
-        
-        self.clickwrap = currentClickwrap
-        updateOverallAcceptanceState()
-        notifyManagerOfAcceptanceChanges(policies: updatedPolicies)
-    }
-    
-    /// Handles the event when a user has viewed an agreement's full text.
-    func didViewAgreement(agreementId: Int, url: URL) {
-        guard var currentClickwrap = clickwrap,
-              let index = currentClickwrap.agreements.firstIndex(where: { $0.id == agreementId }) else { return }
-        
-        // Mark as viewed only once to avoid redundant network calls.
-        if !currentClickwrap.agreements[index].isViewed {
-            currentClickwrap.agreements[index].isViewed = true
-            self.clickwrap = currentClickwrap
-            
-            // Notify the manager for compliance tracking.
-            Task { await spotDraftManager.viewAgreement(agreementId: agreementId) }
-        }
+        self.allRequiredAccepted = loadedClickwrap.policies.filter(\.isRequired).allSatisfy(\.isAccepted)
     }
 }
 
@@ -232,6 +155,20 @@ extension RegisterViewModel: ClickwrapListener {
     func onReady(clickwrap: Clickwrap) {
         self.isLoading = false
         updateLocalState(from: clickwrap)
+    }
+    
+    /// Called when a single policy's acceptance changes.
+    func onAcceptanceChange(policyId: Int, isAccepted: Bool) {
+        guard var currentClickwrap = clickwrap,
+              let index = currentClickwrap.policies.firstIndex(where: { $0.id == policyId }) else { return }
+
+        currentClickwrap.policies[index].isAccepted = isAccepted
+        self.clickwrap = currentClickwrap
+    }
+    
+    /// Called whenever the overall acceptance status of all *required* policies changes.
+    func onAllRequiredAcceptedChange(allAccepted: Bool) {
+        self.allRequiredAccepted = allAccepted
     }
     
     /// Called when the user's acceptance has been successfully submitted to the API.
@@ -246,13 +183,9 @@ extension RegisterViewModel: ClickwrapListener {
         self.errorMessage = error.localizedDescription
     }
     
-    /// Called by the manager when the overall acceptance state of required policies changes.
-    func onAllRequiredAcceptedChange(allAccepted: Bool) {
-        self.allRequiredAccepted = allAccepted
-    }
-    
-    /// Called when a single policy's acceptance changes; not used in this demo's logic.
-    func onAcceptanceChange(policyId: Int, isAccepted: Bool) {
-        // This callback is available for more granular tracking if needed.
+    /// Called when a user has viewed an agreement's full text.
+    func onAgreementViewed(agreementId: Int, url: URL) {
+        // Here you can handle any UI updates related to the viewed agreement, if necessary.
+        // For example, marking it with a checkmark in the UI.
     }
 }
