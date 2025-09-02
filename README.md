@@ -108,11 +108,20 @@ This utility is **headless**, giving you full control over the UI. The API provi
 *   **Xcode Version:** 14.0+
 *   **Swift Version:** 5.7+
 
-### Installation
-This utility is distributed via the **Swift Package Manager**.
-1.  In Xcode, navigate to **File > Add Packages...**
-2.  Paste the repository URL: `https://github.com/spotdraft/spotdraft-clickwrap-ios.git`
-3.  Select the `SpotDraftUtils` library and add it to your app's target.
+### Integration Guide
+
+`SpotDraftClickUtils` is a local Swift utility containing reusable files for handling click events and other app logic. This guide explains how to manually add it to your Xcode project. You can find the utility here: [SpotDraftClickUtils](https://github.com/tequity-tech/spotdraft-ios-clickwrap-impl/tree/main/ClickwrapDemoApp/SportDraftClickUtils)
+
+1. Open your project in Xcode.
+2. Drag and drop the `SpotDraftClickUtils` folder into the **Project Navigator** in Xcode.
+3. In the dialog that appears:
+   * Select **"Copy items if needed"** to ensure a local copy is added to your project.
+   * Choose **"Create folder references"** to maintain the folder structure.
+   * Under **"Add to targets"**, make sure your app’s target is selected.
+4. Click **Finish**.
+At this point, the `SpotDraftClickUtils` folder should appear as a blue folder in your project.
+---
+
 
 ### Configuration & Setup
 Before use, the utility must be configured with a unique **Clickwrap ID**.
