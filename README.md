@@ -126,151 +126,251 @@ Before use, the utility must be configured with a unique **Clickwrap ID**.
 
 > **Action:** Copy the **Clickthrough ID** (UUID string). On this same page, you can also configure the **Display View** (`Single Checkbox`, etc.), which the utility will respect.
 
+## SpotDraft Clickwrap Utility Integration
+
+### A Step-by-Step SwiftUI Guide
+
+This guide walks you through integrating SpotDraft’s Clickwrap Utility into your SwiftUI app using a clean, testable `ViewModel`. Each function is isolated with well-commented logic and lifecycle documentation for easier onboarding, testing, and extension.
+
 ---
 
-## Integration Guide
-Follow these steps for a complete point-by-point integration.
+### Step 1: Configure and Load Clickwrap
 
-### Step 1: Configure the Manager
-Create a `ClickwrapConfig` object with your credentials. This is the first and most critical step.
+This method must be called once before displaying any legal policies. It initializes the SpotDraft Utility and fetches the configured clickwrap from the server.
 
 ```swift
+/// Initializes SpotDraft Utility and loads the clickwrap data.
+/// Call this when your flow starts (e.g., `onAppear` in the UI).
+func configureAndLoadClickwrap() async {
+    isLoadingContent = true
+    displayErrorMessage = nil
 
- let config = ClickwrapConfig(
-        clickwrapId: "YOUR_CLICKWRAP_ID",
-        baseURL: "https://api.spotdraft.com/",
-        packageId: "YOUR_PACKAGE_ID",
-        domain: "YOUR_DOMAIN",
-        enableLogging: true // Recommended for debugging
-    )
-    
-    // 2. Initialize the manager. The object calling this (`self`) must conform to `ClickwrapListener`.
-    try await SpotDraftManager.initialize(config: config, listener: self)
-```
-
-### Step 2: Initialize and Fetch Data
-With the configuration ready, call `initialize` and then `loadClickwrap` to fetch the legal agreements from the backend.
-
-```swift
-func setupAndFetch() async {
     do {
-        // First, ensure the manager is configured and initialized.
-        try await configureManager()
-        
-        // Now, trigger the asynchronous data fetch.
-        // The result will be delivered to the `onReady` or `onError` listener.
-        try await SpotDraftManager.loadClickwrap()
-        
+        // Define Utility configuration based on your environment and project setup.
+        let config = ClickwrapConfig(
+            clickwrapId: "YOUR_UNIQUE_CLICKWRAP_ID_HERE",
+            packageId: Bundle.main.bundleIdentifier ?? "com.yourcompany.yourapp",
+            baseURL: URL(string: "https://api.spotdraft.com/")!,
+            domain: "https://your-company.spotdraft.com",
+            enableLogging: true // Enable only in development mode
+        )
+
+        // Initialize the SpotDraft manager and assign this ViewModel as the event listener.
+        try SpotDraftManager.shared.initialize(config: config, listener: self)
+
+        // Load the clickwrap data; results will arrive via `onReady` or `onError`.
+        try await SpotDraftManager.shared.loadClickwrap()
+
     } catch {
-        // Errors from either configuration or fetching will be caught here.
-        // The `onError` listener will also be called with the same error.
-        print("Setup or fetch failed: \(error)")
+        displayErrorMessage = error.localizedDescription
+        isLoadingContent = false
+        print("❌ Failed to load clickwrap: \(error.localizedDescription)")
     }
 }
 ```
 
-### Step 3: Implement the `ClickwrapListener` (Callbacks)
-Your ViewModel must conform to `ClickwrapListener` to receive events back **from** the utility. This is how you update your UI based on the utility's state.
+---
+
+### Step 2: Render Policies Dynamically Based on Display Type
+
+This view builder dynamically renders the appropriate UI based on how the clickwrap is configured (e.g., single checkbox, inline content, etc.).
 
 ```swift
-// As an extension on your ViewModel
-extension MyViewModel: ClickwrapListener {
-
-    /// Called when the clickwrap data is successfully fetched and ready.
-    /// This is the primary success callback for loading data.
-    ///
-    /// ✅ Action: Hide loading indicators and use the `clickwrap` object
-    ///          to render your legal policies UI.
-    func onReady(clickwrap: Clickwrap) {
-        self.clickwrapData = clickwrap // Update a @Published property
-        self.isLoading = false
-    }
-
-    /// Called when the user's consent has been successfully recorded by the API.
-    ///
-    /// ✅ Action: Hide loading indicators and navigate the user to the
-    ///          next screen in your app (e.g., the main dashboard).
-    func onSubmitSuccessful(submissionPublicId: String?) {
-        self.isLoading = false
-        self.registrationSuccess = true
-    }
-
-    /// The central callback for ANY error that occurs (init, load, or submit).
-    ///
-    /// ❌ Action: Hide loading indicators and display a user-friendly
-    ///          error message based on the received `error` object.
-    func onError(_ error: Error) {
-        self.isLoading = false
-        self.errorMessage = error.localizedDescription
-    }
-
-    /// Called automatically whenever the acceptance state of all *required* policies changes.
-    ///
-    // ✅ Action: Use the `allAccepted` boolean to enable or disable your
-    ///          main submission button (e.g., "Create Account," "Continue").
-    func onAllRequiredAcceptedChange(allAccepted: Bool) {
-        self.allRequiredAccepted = allAccepted
-    }
-    
-    /// (Optional) Called for fine-grained tracking of individual policy acceptance changes.
-    /// Most use cases can leave this empty.
-    ///
-    /// 📊 Action: Use for granular analytics tracking or fine-grained UI updates if needed.
-    func onAcceptanceChange(policyId: Int, isAccepted: Bool) {
-        // Example: print("Policy \(policyId) acceptance is now \(isAccepted)")
-    }
-}
-```
-
-### Step 4: Implement the `ClickwrapEventHandler` (Handlers)
-Your ViewModel should also conform to `ClickwrapEventHandler` to process user interactions **from** your UI and inform the utility.
-
-```swift
-// As another extension on your ViewModel
-extension MyViewModel: ClickwrapEventHandler {
-    // Call this when a user taps a single policy checkbox in your UI.
-    func didTogglePolicy(policyId: Int) {
-        // Update local state first for a responsive UI.
-        Task {
-            if let policy = findPolicy(byId: policyId) { // Your logic to find the policy
-                await SpotDraftManager.shared.acceptPolicies([policy])
+@ViewBuilder
+private func renderClickwrapContent(_ clickwrap: Clickwrap) -> some View {
+    switch clickwrap.displayType {
+    case .singleCheckbox, .multipleCheckboxes:
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(clickwrap.policies) { policy in
+                PolicyRow(
+                    isChecked: policy.isAccepted,
+                    text: policy.attributedString,
+                    showCheckbox: true,
+                    onTap: {
+                        Task {
+                            await viewModel.togglePolicyAcceptance(policyId: policy.id)
+                        }
+                    }
+                )
             }
         }
-    }
 
-    // Call this when a user taps a single, summarized "Accept All" checkbox.
-    func didToggleAllRequiredPolicies() {
-        Task {
-            // Your logic to get all required policies.
-            await SpotDraftManager.shared.acceptPolicies(allRequiredPolicies)
+    case .inline:
+        if let firstPolicy = clickwrap.policies.first {
+            PolicyRow(
+                isChecked: true,
+                text: firstPolicy.attributedString,
+                showCheckbox: false,
+                onTap: {}
+            )
         }
-    }
 
-    // Call this when a user taps a hyperlink within the legal text.
-    // This is important for compliance tracking.
-    func didViewAgreement(agreementId: Int, url: URL) {
-        Task {
-            await SpotDraftManager.shared.viewAgreement(agreementId: agreementId)
-        }
+    case .unknown:
+        Text("Unsupported clickwrap format.")
+            .foregroundColor(.red)
     }
 }
 ```
 
-### Step 5: Submit User Consent
-When the user is ready to proceed, call `submitAcceptance` with their unique identifier.
+### Developer Note: Clickwrap Utility Models & UI Customization
+
+The `Clickwrap`, `Policy`, and `Agreement` models are provided by the SpotDraft Utility as part of its utility layer. These models contain all the metadata required to:
+
+* Render legal policy content accurately
+* Track user interactions (e.g., acceptance, agreement views)
+* Ensure compliance through structured, consistent data
+
+You are free to build your own custom UI components using this data.
+
+For example, you may use rich attributed text for displaying policy descriptions, custom toggles or checkboxes for acceptance tracking, and any layout you prefer — as long as you integrate with the Utility-provided methods like:
+
+* `togglePolicyAcceptance(policyId:)`
+* `markAgreementAsViewed(for:)`
+* `submitUserConsent(userIdentifier:)`
+
+The Utility handles state changes internally and communicates updates back to your ViewModel through the `ClickwrapListener` callbacks.
+
+---
+
+### Step 3: Toggle Policy Acceptance on User Interaction
+
+This method informs the Utility when a user accepts or rejects an individual policy.
 
 ```swift
-func submitConsent() async {
-    let userIdentifier = "user@gmail.com" // Must be a stable, unique ID
-    
-    do {
-        try await SpotDraftManager.submitAcceptance(userIdentifier: userIdentifier)
-    } catch {
-        // Errors are already delivered to the `onError` listener.
-        print("Submission failed. The listener will handle the UI.")
+/// Call this when a checkbox is toggled by the user.
+/// The Utility will notify via `onAcceptanceChange` and `onAllAcceptedChange`.
+func togglePolicyAcceptance(policyId: Int) async {
+    await SpotDraftManager.shared.togglePolicyAcceptance(policyId: policyId)
+}
+```
+
+---
+
+### Step 4: Track Agreement View Events
+
+When users view a linked agreement, you must inform the Utility for compliance tracking.
+
+```swift
+/// Notifies the Utility when a user has viewed a linked agreement.
+/// This should be called alongside your UI logic that opens the link.
+func trackAgreementViewed(for url: URL) async {
+    if let agreementId = agreementUrlToIdMap[url] {
+        await SpotDraftManager.shared.markAgreementAsViewed(agreementId: agreementId, url: url)
     }
 }
 ```
+
+---
+
+### Step 5: Submit User Consent
+
+Once the user has accepted all required policies and provided a user ID or email, this method submits the consent.
+
+```swift
+/// Finalizes user acceptance and sends data to SpotDraft.
+/// Call this only after all policies are accepted.
+func submitUserConsent(userIdentifier: String) async {
+    isLoadingContent = true
+    displayErrorMessage = nil
+
+    do {
+        try await SpotDraftManager.shared.submitAcceptance(userIdentifier: userIdentifier)
+        // Success handled in `onSubmitSuccessful`
+    } catch {
+        print("❌ Consent submission failed: \(error.localizedDescription)")
+        // Error will also be routed through `onError`
+    }
+}
+```
+
+---
+
+### Step 6: Handle Utility Events via ClickwrapListener
+
+Conform to `ClickwrapListener` to respond to lifecycle events from the Utility.
+
+```swift
+extension MyClickwrapFlowViewModel: ClickwrapListener {
+
+    /// Called when the clickwrap and policy data is successfully loaded.
+    func onReady(clickwrap: Clickwrap) {
+        self.clickwrapData = clickwrap
+        self.isLoadingContent = false
+
+        // Map URLs to agreement IDs to track views later.
+        self.agreementUrlToIdMap = Dictionary(
+            uniqueKeysWithValues: clickwrap.agreements.compactMap { agreement in
+                guard let urlStr = agreement.publicUrl, let url = URL(string: urlStr) else { return nil }
+                return (url, agreement.id)
+            }
+        )
+
+        // Update whether all policies are already accepted.
+        self.allPoliciesAccepted = clickwrap.policies.allSatisfy(\.isAccepted)
+        print("✅ Clickwrap loaded and ready.")
+    }
+
+    /// Called when a single policy’s acceptance status changes.
+    func onAcceptanceChange(policyId: Int, isAccepted: Bool) {
+        if var clickwrap = clickwrapData,
+           let index = clickwrap.policies.firstIndex(where: { $0.id == policyId }) {
+            clickwrap.policies[index].isAccepted = isAccepted
+            self.clickwrapData = clickwrap
+        }
+    }
+
+    /// Called when all required policies have been accepted or not.
+    func onAllAcceptedChange(allAccepted: Bool) {
+        self.allPoliciesAccepted = allAccepted
+    }
+
+    /// Called when the user consent is successfully submitted to SpotDraft.
+    func onSubmitSuccessful(submissionPublicId: String?) {
+        self.isLoadingContent = false
+        self.isSubmissionSuccessful = true
+        print("✅ Consent submitted. Submission ID: \(submissionPublicId ?? "N/A")")
+    }
+
+    /// Called when any error occurs in the Utility (initialization, fetch, or submission).
+    func onError(_ error: Error) {
+        self.isLoadingContent = false
+        self.displayErrorMessage = error.localizedDescription
+        print("❌ Utility Error: \(error.localizedDescription)")
+    }
+
+    /// Optional: Called when the user views a linked agreement (PDF, terms page, etc.).
+    func onAgreementViewed(agreementId: Int, url: URL) {
+        print("Agreement viewed: ID \(agreementId), URL: \(url.absoluteString)")
+    }
+}
+```
+---
+
+
+## Logging
+
+The utility includes a built-in logger to help debug and track its behaviour.
+
+* Logging is **off by default**.
+* Enable logging by setting `enableLogging: true` in your `ClickwrapConfig` during initialization.
+* Logs appear in the Xcode console with timestamps and log levels (`DEBUG`, `INFO`, `ERROR`).
+* Use logs to monitor loading, user actions, and errors during integration.
+
+---
+
+### `ClickwrapListener`: Handling Utility Lifecycle and User Consent Events
+
+Your app conforms to the `ClickwrapListener` protocol to receive asynchronous event callbacks **from** the SpotDraft Utility utility. These callbacks inform your app about the current state of the clickwrap flow, allowing you to update your UI and handle user interactions appropriately.
+
+| **Method**                                            | **Description**                                                                                                                                                                               |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onReady(clickwrap: Clickwrap)`                       | Called after a successful `loadClickwrap()` call. Provides the fully loaded `Clickwrap` object, which contains all policies and agreements. Use this to render the UI dynamically.            |
+| `onSubmitSuccessful(submissionPublicId: String?)`     | Called when the user's consent has been successfully submitted via `submitAcceptance()`. The optional `submissionPublicId` can be used for logging or tracking.                               |
+| `onError(_ error: Error)`                             | Centralized callback for **any** error occurring during initialization, loading, acceptance toggling, or submission. Use this to display error messages and handle failure states in your UI. |
+| `onAllAcceptedChange(allAccepted: Bool)`              | Triggered when the acceptance status of **all required policies** changes. Use this to enable or disable the final consent submission UI elements, such as a submit button.                   |
+| `onAcceptanceChange(policyId: Int, isAccepted: Bool)` | Called when a specific policy's acceptance state changes. Use this to update individual policy UI components accordingly.                                                                     |
+| `onAgreementViewed(agreementId: Int, url: URL)`       | Optional callback invoked when a user views a linked agreement (e.g., PDF, terms page). Useful for compliance tracking or analytics.                                                          |
+
 ---
 
 ### Exploring the Demo App
@@ -303,79 +403,160 @@ The app demonstrates the entire user journey, from selecting a layout to success
 3.  Select the `ClickwrapDemoApp` scheme.
 4.  Build and run on a simulator or physical device.
 
----
-
-## API Reference
-A detailed breakdown of the primary protocols for interacting with the utility.
-
-### `ClickwrapListener`: Reacting to Utility Events
-Your app conforms to this protocol to receive asynchronous events **from** the utility.
-
-| Method                           | Description                                                                                                   |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `onReady(clickwrap:)`            | Called after `loadClickwrap()` succeeds. Provides the `Clickwrap` object needed to render your UI.            |
-| `onSubmitSuccessful(submissionId:)`| Called after `submitAcceptance()` succeeds. Signals that consent is recorded and you can proceed.         |
-| `onError(error:)`                | Central callback for **any** failure. Use this for all error UI.                                          |
-| `onAllRequiredAcceptedChange(accepted:)` | Called when the user's actions meet (or fail to meet) all consent requirements. Use to toggle submit button state. |
-
-### `ClickwrapEventHandler`: Handling User Actions
-Your app calls these methods to inform the utility of user interactions **in** your UI.
-
-| Method                           | Purpose                                                                                                      |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `didTogglePolicy(policyId:)`     | Call this when a user taps a checkbox for a single policy.                                                   |
-| `didToggleAllRequiredPolicies()` | Call this when a user taps a single, summarized checkbox.                                                    |
-| `didViewAgreement(agreementId:, url:)` | Call this when a user taps a link to view a full legal document.                                         |
-
----
-
 ## Architectural Flow
-The utility uses a clean, unidirectional data flow for a predictable and testable integration.
 
-<p align="center">
-  <img src="https://github.com/tequity-tech/spotdraft-ios-clickwrap-impl/blob/refactor/ReadmeAssets/img_utility_flow.png?raw=true" alt="SpotDraft iOS Utility Workflow Diagram">
-</p>
+The utility follows a clean, unidirectional data flow, ensuring predictable behavior and easy testability.
 
-1.  **Load:** Your app initializes the manager and calls `loadClickwrap()`. The utility fetches and parses data, returning a `Clickwrap` object via the `onReady` listener.
-2.  **Interact:** Your UI sends user actions to your ViewModel, which calls methods on the `SpotDraftManager` to sync state.
-3.  **Submit:** Your ViewModel calls `submitAcceptance()`. The utility validates consent and sends the final record to the API, reporting back via `onSubmitSuccessful` or `onError`.
+### Flow Overview
+
+1. **Load:** Your app initializes the SpotDraft manager and calls `loadClickwrap()`. The utility fetches, parses, and returns a `Clickwrap` model asynchronously via the `onReady` listener.
+2. **Interact:** User actions are sent from the UI to the ViewModel, which updates state via calls to `SpotDraftManager`. The Utility reports back changes through listener callbacks.
+3. **Submit:** The ViewModel calls `submitAcceptance()`. The utility validates user consent and submits it to the API, reporting success or errors via listeners.
 
 ---
 
+### Sequence Diagram
+
+```mermaid
+---
+config:
+  look: neo
+  theme: redux-dark-color
+---
+sequenceDiagram
+    participant User
+    box Host App
+    participant HostAppUI as Host App UI (View)
+    participant HostAppLogic as Host App Logic (ViewModel)
+    end
+    box SpotDraftUtility
+    participant Manager
+    participant Service
+    participant Repository
+    end
+    participant API
+    Note over User, API: Phase 1: Host App Starts and Loads Policies
+    User->>HostAppUI: Navigates to a screen requiring legal consent
+    HostAppUI->>HostAppLogic: Triggers setup (e.g., onAppear / init)
+    HostAppLogic->>Manager: await initialize(config, listener: self)
+    Manager-->>HostAppLogic: Initialization complete (no errors)
+    HostAppLogic->>Manager: await loadClickwrap()
+    Manager->>Service: loadClickwrap()
+    Service->>Repository: fetchClickwrapData()
+    Repository->>API: GET /clickwrap/{id}
+    API-->>Repository: Returns raw Clickwrap JSON
+    Repository-->>Service: Returns mapped Clickwrap model
+    Service-->>Manager: Returns Clickwrap model
+    Manager->>HostAppLogic: Calls listener.onReady(clickwrap)
+    HostAppLogic->>HostAppUI: Renders policies from received data
+    
+    Note over User, API: Phase 2: User Interacts with UI
+    User->>HostAppUI: Taps a policy checkbox
+    HostAppUI->>HostAppLogic: Calls spotDraftManager.togglePolicyAcceptance(policyId: ...)
+    HostAppLogic->>Manager: await togglePolicyAcceptance(policyId: ...)
+    Manager->>Service: toggleAcceptance(policyId: ...)
+    Service-->>Manager: Returns updated policies
+    Manager->>HostAppLogic: Calls listener.onAcceptanceChange(policyId, isAccepted)
+    Manager->>HostAppLogic: Calls listener.onAllAcceptedChange(allAccepted)
+    HostAppLogic->>HostAppUI: Updates UI (checkbox state, submit button enabled/disabled)
+    
+    Note over User, API: Phase 3: User Submits Consent
+    User->>HostAppUI: Taps 'Create Account' button
+    HostAppUI->>HostAppLogic: Calls registerUser()
+    HostAppLogic->>Manager: await submitAcceptance(userIdentifier: email)
+    
+    alt Submission Succeeded
+        Manager->>Service: submitAcceptance(userIdentifier: ...)
+        Service->>Repository: submitAcceptance(userIdentifier: ..., clickwrapPublicId: ..., policies: ..., agreements: ...)
+        Repository->>API: POST /execute with consent data
+        API-->>Repository: Returns Success JSON (submissionPublicId)
+        Repository-->>Service: Returns submissionPublicId
+        Service-->>Manager: Returns submissionPublicId
+        Manager->>HostAppLogic: Calls listener.onSubmitSuccessful(submissionPublicId)
+        HostAppLogic->>HostAppUI: Navigates to next screen (WelcomeView)
+    else Submission Failed
+        Manager->>Service: submitAcceptance(userIdentifier: ...)
+        Service->>Repository: submitAcceptance(...)
+        Repository->>API: POST /execute with consent data
+        API-->>Repository: Returns Error
+        Repository-->>Service: Throws ClickwrapError
+        Service-->>Manager: Throws ClickwrapError
+        Manager->>HostAppLogic: Calls listener.onError(error)
+        HostAppLogic->>HostAppUI: Displays error message to the User
+    end
+```
+
+---
 ## Additional Information
 
 ### Customization
-The **headless** nature of this library is its core strength.
--   **Full UI/UX Control:** Build your interface with SwiftUI or UIKit. Control all colors, fonts, layouts, and animations to match your app's brand perfectly.
--   **Data-Driven Rendering:** Your UI reads from the `Clickwrap` data model to render the correct view (`displayType`, `policies`, etc.).
--   **Rich Text and Links:** The `policy.attributedString` property provides pre-formatted text with tappable hyperlinks. A SwiftUI `Text` view renders this automatically.
+
+The **headless** design of the SpotDraft Clickwrap Utility is one of its greatest advantages, offering you complete freedom over UI and UX implementation.
+
+* **Full UI/UX Control:**
+  Implement your interface using SwiftUI or UIKit with no constraints. Customize colors, typography, layouts, animations, and interaction patterns to seamlessly align with your app’s branding and design language.
+
+* **Data-Driven UI Rendering:**
+  Use the `Clickwrap` data model as the single source of truth. Your UI components should dynamically react to properties like `displayType`, `policies`, and `agreements` to render the exact flow configured in SpotDraft without hardcoding views.
+
+* **Rich Text Support with Interactive Links:**
+  Each policy’s `attributedString` includes formatted text with tappable links. In SwiftUI, the native `Text` view supports this out-of-the-box; in UIKit, leverage `UITextView` or custom link-handling mechanisms for a smooth user experience.
+
+* **Extensible Components:**
+  Feel free to extend or replace default UI components with your own. For example, build custom checkboxes, toggles, policy accordions, or modal dialogs while syncing with the Utility’s API to maintain compliance and state correctness.
 
 ### Best Practices
--   **Initialize Once Per Flow:** Call `initialize()` once when your feature screen appears.
--   **Use a Single Listener:** A single ViewModel acting as the `ClickwrapListener` centralizes state management.
--   **Use a Stable User Identifier:** The ID sent to `submitAcceptance` must be a persistent, unique identifier from your system (e.g., a database UUID).
--   **Provide Graceful Error Handling:** Always implement `onError` to show clear, user-friendly error messages.
--   **Secure Your Credentials:** Never hardcode secrets. Use Xcode Configurations (`.xcconfig`) or other secure methods.
+
+* **Initialize Once Per Consent Flow:**
+  Call `initialize()` a single time during the lifecycle of your consent screen (e.g., in `onAppear` or view initialization). Re-initializing can cause unexpected behavior or redundant network calls.
+
+* **Centralize State Management:**
+  Implement the `ClickwrapListener` in one ViewModel to centralize event handling. This approach simplifies debugging, testing, and UI updates.
+
+* **Use a Stable and Unique User Identifier:**
+  Always supply a persistent identifier (such as a user ID or email) in `submitAcceptance()`. This ensures audit trails and compliance logs are accurate and traceable.
+
+* **Graceful Error Handling:**
+  Implement `onError` to capture and display user-friendly messages. Consider retry mechanisms, offline fallbacks, and clear guidance if consent submission fails.
+
+* **Secure Credentials and Configuration:**
+  Never embed secrets (like API keys or sensitive URLs) directly in code. Use `.xcconfig` files, environment variables, or secure vaults to manage configuration per environment (development, staging, production).
+
+* **Keep UI Responsive During Async Calls:**
+  Display loading indicators while waiting for `loadClickwrap()` or `submitAcceptance()`. Disable inputs appropriately to prevent duplicate actions.
+
+* **Accessibility and Localization:**
+  Ensure your custom UI components respect accessibility standards (VoiceOver, Dynamic Type). Use localization-ready strings to support multiple languages if your user base is diverse.
 
 ---
 
 ## Troubleshooting & FAQ
 
-| Question / Error                                | Solution                                                                                                                                                                                                                                                          |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`onReady` callback is never fired.**          | Check console logs (`enableLogging: true`). Common causes:<br>1. Incorrect `clickwrapId` or `baseURL`.<br>2. A network issue (the `onError` callback should fire).<br>3. The domain is not whitelisted in SpotDraft settings. |
-| **`ClickwrapError.policiesNotAccepted`**          | Thrown by `submitAcceptance` if not all `isRequired` policies are accepted. Use `onAllRequiredAcceptedChange` to dynamically enable/disable your submit button.                                                                         |
-| **`ClickwrapError.apiError` (404 Not Found)**     | Almost always means the `clickwrapId` is incorrect or doesn't exist in the target environment. Double-check the ID in your dashboard.                                                                                |
-| **Links in text are not tappable.**             | Ensure you are rendering `policy.attributedString` in a SwiftUI `Text` view or `UITextView`.                                                                                                                                      |
+| Question / Issue                                    | Suggested Solution                                                                                                                                                                                                                                                         |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`onReady` callback is never fired.**              | - Enable Utility logging (`enableLogging: true`) and review console output.<br>- Verify `clickwrapId` and `baseURL` are correct.<br>- Check network connectivity.<br>- Confirm the domain is whitelisted in SpotDraft settings.<br>- Validate API credentials and permissions. |
+| **`ClickwrapError.policiesNotAccepted` on submit**  | - Ensure all **required** policies are accepted before calling `submitAcceptance()`.<br>- Use `onAllRequiredAcceptedChange` to enable/disable the submit button dynamically.<br>- Provide clear UI prompts for missing acceptances.                                        |
+| **`ClickwrapError.apiError` (e.g., 404 Not Found)** | - Usually caused by an incorrect `clickwrapId`.<br>- Double-check the ID in your SpotDraft dashboard and environment.<br>- Ensure the app is pointing to the correct API base URL.                                                                                         |
+| **Links in policy text are not tappable.**          | - Confirm you are rendering `policy.attributedString` within a SwiftUI `Text` view or a UIKit `UITextView`.<br>- If using custom views, implement gesture handling to detect and open links.<br>- Test on real devices as simulator behavior may differ.                   |
+| **Unexpected UI Behavior or Missing Policies**      | - Clear app cache or reinstall to avoid stale data.<br>- Check SpotDraft dashboard for recent policy changes.<br>- Make sure you reload clickwrap data after any backend updates.                                                                                          |
+| **Consent Submission Fails with No Error Message**  | - Verify that your `onError` implementation surfaces errors properly.<br>- Inspect network calls to ensure payload is complete and correct.<br>- Review server logs if accessible.                                                                                         |
+---
+
+> **Note:**
+> The current implementation of the SpotDraft utility is functional but there are planned enhancements for the next update:
+>
+> * Improved response formatting to make API data easier to consume and debug
+> * Comprehensive error handling with detailed categorisation of errors (network, validation, server-side)
+> * More robust and granular error handling to provide clearer feedback and recovery paths
+>   These updates aim to increase reliability, maintainability, and developer experience.
 
 ---
 
 ## Changelog
 This project follows **Semantic Versioning (SemVer)**. For a detailed history of all releases, see the `CHANGELOG.md` file.
 
--   **Version 1.0.0** *(2025-08-25)*
+-   **Version 1.0.0** *(2025-09-02)*
     -   Initial release of the SpotDraft Clickwrap iOS Utility.
 
 ## Contact & Support
--   **Bug Reports & Feature Requests:** Please open an issue on the [GitHub repository](https://github.com/spotdraft/spotdraft-clickwrap-ios/issues).
 -   **General Support:** For questions about your SpotDraft account, contact support at [support@spotdraft.com](mailto:support@spotdraft.com).

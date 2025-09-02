@@ -19,7 +19,4 @@ public struct Policy: Identifiable, Hashable, Equatable {
     
     /// A Boolean value indicating whether the user has accepted this policy.
     public var isAccepted: Bool = false
-    
-    /// A Boolean value indicating whether this policy is mandatory.
-    public var isRequired: Bool = false
 }

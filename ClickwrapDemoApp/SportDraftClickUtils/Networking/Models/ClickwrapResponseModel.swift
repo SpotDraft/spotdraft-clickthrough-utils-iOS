@@ -26,8 +26,6 @@ internal struct ClickwrapResponseModel: Decodable {
         let id: Int
         /// The object containing details of the current version of this agreement.
         let currentVersion: RawVersion
-        /// A flag indicating if acceptance of this agreement is mandatory.
-        let isRequired: Bool?
     }
     
     /// Represents a specific version of a legal agreement.

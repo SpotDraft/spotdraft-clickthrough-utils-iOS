@@ -24,9 +24,9 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A335168A2E6154F200403D27 /* ClickwrapDemoApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; name = ClickwrapDemoApp.app; path = "/Users/himanshu/iOS Project/spotdraft-ios-clickwrap-impl/build/Debug/ClickwrapDemoApp.app"; sourceTree = "<absolute>"; };
-		A335168B2E6154F200403D27 /* ClickwrapDemoAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; name = ClickwrapDemoAppTests.xctest; path = "/Users/himanshu/iOS Project/spotdraft-ios-clickwrap-impl/build/Debug/ClickwrapDemoApp.app/Contents/PlugIns/ClickwrapDemoAppTests.xctest"; sourceTree = "<absolute>"; };
-		A335168C2E6154F200403D27 /* ClickwrapDemoAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; name = ClickwrapDemoAppUITests.xctest; path = "/Users/himanshu/iOS Project/spotdraft-ios-clickwrap-impl/build/Debug/ClickwrapDemoAppUITests-Runner.app/Contents/PlugIns/ClickwrapDemoAppUITests.xctest"; sourceTree = "<absolute>"; };
+		A3B6E9232E66B1A500FC52F6 /* ClickwrapDemoApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClickwrapDemoApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3B6E9242E66B1A500FC52F6 /* ClickwrapDemoAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ClickwrapDemoAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3B6E9252E66B1A500FC52F6 /* ClickwrapDemoAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ClickwrapDemoAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -86,6 +86,9 @@
 			children = (
 				A3A8E9D52E5C827000C85276 /* ReadmeAssets */,
 				A34BECB22E5C7F16002EA157 /* ClickwrapDemoApp */,
+				A3B6E9232E66B1A500FC52F6 /* ClickwrapDemoApp.app */,
+				A3B6E9242E66B1A500FC52F6 /* ClickwrapDemoAppTests.xctest */,
+				A3B6E9252E66B1A500FC52F6 /* ClickwrapDemoAppUITests.xctest */,
 			);
 			sourceTree = "<group>";
 		};
@@ -111,7 +114,7 @@
 			packageProductDependencies = (
 			);
 			productName = ClickwrapDemoApp;
-			productReference = A335168A2E6154F200403D27 /* ClickwrapDemoApp.app */;
+			productReference = A3B6E9232E66B1A500FC52F6 /* ClickwrapDemoApp.app */;
 			productType = "com.apple.product-type.application";
 		};
 		A34BECC02E5C7F19002EA157 /* ClickwrapDemoAppTests */ = {
@@ -131,7 +134,7 @@
 			packageProductDependencies = (
 			);
 			productName = ClickwrapDemoAppTests;
-			productReference = A335168B2E6154F200403D27 /* ClickwrapDemoAppTests.xctest */;
+			productReference = A3B6E9242E66B1A500FC52F6 /* ClickwrapDemoAppTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 		A34BECCA2E5C7F19002EA157 /* ClickwrapDemoAppUITests */ = {
@@ -151,7 +154,7 @@
 			packageProductDependencies = (
 			);
 			productName = ClickwrapDemoAppUITests;
-			productReference = A335168C2E6154F200403D27 /* ClickwrapDemoAppUITests.xctest */;
+			productReference = A3B6E9252E66B1A500FC52F6 /* ClickwrapDemoAppUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */

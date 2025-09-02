@@ -46,7 +46,7 @@ struct RegisterView: View {
                 VStack(spacing: 24) {
                     userInputFields
                     
-                    // Conditionally display the error message view with an animation.
+                    // Conditionally displays an error message with an animation if `viewModel.errorMessage` is not nil.
                     if let error = viewModel.errorMessage {
                         errorMessageView(error)
                     }
@@ -74,7 +74,7 @@ struct RegisterView: View {
     
     // MARK: - Private View Components
 
-    /// The title and subtitle section for the registration screen.
+    /// The title and subtitle section for the registration screen, providing context to the user.
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Create Your Account")
@@ -86,11 +86,11 @@ struct RegisterView: View {
         .padding(.bottom, 10)
     }
 
-    /// The group of `TextField` and `SecureField` for user data entry.
+    /// Contains `TextField` and `SecureField` components for user data input (first name, email, password).
     private var userInputFields: some View {
         VStack(spacing: 16) {
             TextField("First Name", text: $viewModel.firstName)
-                .styled() // Applies a custom view modifier for consistent styling.
+                .styled() // Applies a custom view modifier for consistent visual styling.
                 .textContentType(.name)
                 .focused($focusedField, equals: .firstName)
                 .submitLabel(.next)
@@ -110,11 +110,12 @@ struct RegisterView: View {
                 .textContentType(.newPassword)
                 .focused($focusedField, equals: .password)
                 .submitLabel(.done)
-                .onSubmit { Task { await viewModel.registerUser() } } // Triggers registration on return.
+                .onSubmit { Task { await viewModel.registerUser() } } // Triggers the registration process on return.
         }
     }
 
-    /// A view that displays a formatted error message.
+    /// A reusable view that displays a formatted error message, enhancing user feedback.
+    /// - Parameter message: The string message to be displayed.
     private func errorMessageView(_ message: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
@@ -129,12 +130,13 @@ struct RegisterView: View {
         .padding()
         .background(Color.red.opacity(0.15))
         .cornerRadius(12)
-        .transition(.opacity.animation(.easeInOut))
+        .transition(.opacity.animation(.easeInOut)) // Animates the appearance/disappearance of the error message.
     }
 
-    /// The section responsible for displaying either a loading indicator or the clickwrap policies.
+    /// Displays either a loading indicator or the actual clickwrap policies based on the ViewModel's state.
     private var clickwrapSection: some View {
         Group {
+            // Shows a loading indicator if clickwrap data is being fetched and not yet available.
             if viewModel.isLoading && viewModel.clickwrap == nil {
                 ProgressView("Loading policies...")
                     .frame(maxWidth: .infinity, minHeight: 100)
@@ -154,14 +156,14 @@ struct RegisterView: View {
         }
     }
 
-    /// The main submission button for the form.
+    /// The main submission button for the registration form.
     private var createAccountButton: some View {
         Button(action: {
-            focusedField = nil
-            Task { await viewModel.registerUser() }
+            focusedField = nil // Dismisses the keyboard before action.
+            Task { await viewModel.registerUser() } // Initiates user registration.
         }) {
             ZStack {
-                // Shows a spinner inside the button during the submission process.
+                // Shows a spinner inside the button during the submission process for user feedback.
                 if viewModel.isLoading && viewModel.clickwrap != nil {
                     ProgressView()
                         .progressViewStyle(CircularProgressViewStyle(tint: .white))
@@ -180,7 +182,7 @@ struct RegisterView: View {
     }
     
     /**
-     A view builder that dynamically renders the correct clickwrap UI based on the `displayType`.
+     A view builder that dynamically renders the appropriate clickwrap UI based on the `displayType` property of the `Clickwrap` model.
      
      - Parameter clickwrap: The `Clickwrap` data model containing the policies and display configuration.
      - Returns: A view representing the required legal consent UI.
@@ -190,6 +192,7 @@ struct RegisterView: View {
         switch clickwrap.displayType {
         case .singleCheckbox:
             VStack(alignment: .leading, spacing: 12) {
+                // Displays a single checkbox for each policy.
                 ForEach(clickwrap.policies) { policy in
                     PolicyRow(
                         isChecked: policy.isAccepted,
@@ -201,6 +204,7 @@ struct RegisterView: View {
             }
         case .multipleCheckboxes:
             VStack(alignment: .leading, spacing: 12) {
+                // Displays individual checkboxes for each policy.
                 ForEach(clickwrap.policies) { policy in
                     PolicyRow(
                         isChecked: policy.isAccepted,
@@ -211,12 +215,13 @@ struct RegisterView: View {
                 }
             }
         case .inline:
+            // For inline display, just show the policy text without a checkbox.
             if let firstPolicy = clickwrap.policies.first {
                 PolicyRow(
-                    isChecked: true,
+                    isChecked: true, // Always considered accepted for inline.
                     text: firstPolicy.attributedString,
                     showCheckbox: false,
-                    onTap: {}
+                    onTap: {} // No action needed as there's no checkbox to toggle.
                 )
             }
         case .unknown:
@@ -228,7 +233,7 @@ struct RegisterView: View {
 
 // MARK: - Custom View Modifier for TextField Styling
 
-/// A `ViewModifier` that applies a consistent visual style to text fields.
+/// A `ViewModifier` that applies a consistent visual style to text fields for a uniform UI.
 private struct StyledTextField: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -242,7 +247,7 @@ private struct StyledTextField: ViewModifier {
     }
 }
 
-/// An extension to make the `StyledTextField` modifier easier to apply.
+/// An extension to `View` to provide a convenient method for applying the `StyledTextField` modifier.
 private extension View {
     func styled() -> some View {
         self.modifier(StyledTextField())

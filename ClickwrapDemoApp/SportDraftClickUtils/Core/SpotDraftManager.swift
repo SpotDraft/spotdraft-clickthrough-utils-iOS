@@ -3,7 +3,7 @@ import Foundation
 /**
  The main public-facing singleton for interacting with the SpotDraft utility classes.
  
- Use `SpotDraftManager.shared` to initialize the utils, load clickwrap configurations,
+ Use `SpotDraftManager.shared` to initialize the utility, load clickwrap configurations,
  handle user interactions, and submit acceptance data. This class is an `actor`
  to ensure thread-safe access to its underlying service and state.
  */
@@ -18,7 +18,7 @@ public actor SpotDraftManager {
     private init() {}
     
     /**
-     Initializes the SpotDraft utils with your configuration.
+     Initializes the SpotDraft utility with your configuration.
      
      This method must be called once, typically on application startup, before any other
      methods are used. It sets up the network client, repository, and services.
@@ -55,7 +55,7 @@ public actor SpotDraftManager {
     }
     
     /**
-     Notifies the utils that a user has viewed an agreement's legal document.
+     Notifies the utility that a user has viewed an agreement's legal document.
      
      Call this method when a user taps a hyperlink that leads to a legal document. This
      updates the internal state and is crucial for compliance tracking.
@@ -89,7 +89,7 @@ public actor SpotDraftManager {
                 for policy in policies {
                     await notify { $0.onAcceptanceChange(policyId: policy.id, isAccepted: policy.isAccepted) }
                 }
-                await notify { $0.onAllRequiredAcceptedChange(allAccepted: service.validateAllRequiredAccepted()) }
+                await notify { $0.onAllAcceptedChange(allAccepted: service.validateAllAccepted()) }
             }
         }
     }
@@ -100,7 +100,7 @@ public actor SpotDraftManager {
      This method fetches all necessary data to render the clickwrap UI. On success,
      it triggers the `onReady(clickwrap:)` method on the registered `ClickwrapListener`.
      
-     - Throws: `ClickwrapError` if the utils are not initialized, a network error occurs, or the API response is invalid.
+     - Throws: `ClickwrapError` if the utility is not initialized, a network error occurs, or the API response is invalid.
      */
     public func loadClickwrap() async throws {
         guard let service = self.service else { throw ClickwrapError.notInitialized }
@@ -109,11 +109,11 @@ public actor SpotDraftManager {
             if let data = service.clickwrap {
                 // For inline display types, automatically accept all policies.
                 if data.displayType == .inline {
-                    let requiredPolicies = data.policies.filter(\.isRequired)
-                    service.updateAcceptanceStates(for: requiredPolicies.map { p in var mutablePolicy = p; mutablePolicy.isAccepted = true; return mutablePolicy })
+                    // All policies are considered for acceptance since 'isRequired' is removed.
+                    service.updateAcceptanceStates(for: data.policies.map { p in var mutablePolicy = p; mutablePolicy.isAccepted = true; return mutablePolicy })
                 }
                 await notify { $0.onReady(clickwrap: service.clickwrap!) }
-                await notify { $0.onAllRequiredAcceptedChange(allAccepted: service.validateAllRequiredAccepted()) }
+                await notify { $0.onAllAcceptedChange(allAccepted: service.validateAllAccepted()) }
             }
         } catch {
             await notifyError(error)
@@ -124,18 +124,18 @@ public actor SpotDraftManager {
     /**
      Submits the user's acceptance of the policies to the SpotDraft API.
      
-     This method validates that all required policies have been accepted before sending
+     This method validates that all policies have been accepted (where applicable) before sending
      the acceptance data. On success, it triggers the `onSubmitSuccessful(submissionPublicId:)`
      method on the registered `ClickwrapListener`.
      
      - Parameter userIdentifier: A unique identifier for the user (e.g., email or user ID).
-     - Throws: `ClickwrapError.policiesNotAccepted` if not all required policies are accepted,
+     - Throws: `ClickwrapError.policiesNotAccepted` if not all policies are accepted,
                or other `ClickwrapError` types on network/API failure.
      */
     public func submitAcceptance(userIdentifier: String) async throws {
         guard let service = self.service else { throw ClickwrapError.notInitialized }
         
-        guard service.validateAllRequiredAccepted() else {
+        guard service.validateAllAccepted() else {
             let error = ClickwrapError.policiesNotAccepted
             await notifyError(error)
             throw error
@@ -155,19 +155,19 @@ public actor SpotDraftManager {
         get async { service?.clickwrap }
     }
     
-    /// A Boolean value indicating if all required policies have been accepted by the user.
-    public var isAllRequiredAccepted: Bool {
-        get async { service?.validateAllRequiredAccepted() ?? false }
+    /// A Boolean value indicating if all policies have been accepted by the user.
+    public var isAllAccepted: Bool {
+        get async { service?.validateAllAccepted() ?? false }
     }
     
-    /// Safely notifies the listener on the main thread.
+    /// Safely notifies the listener on the main thread if a listener is present.
     private func notify(_ block: @escaping @MainActor (ClickwrapListener) -> Void) async {
         if let listener = self.listener {
             await MainActor.run { block(listener) }
         }
     }
     
-    /// Safely notifies the listener of an error on the main thread.
+    /// Safely notifies the listener of an error on the main thread if a listener is present.
     private func notifyError(_ error: Error) async {
         await notify { $0.onError(error) }
     }

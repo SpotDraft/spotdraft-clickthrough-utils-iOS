@@ -4,7 +4,7 @@ import Foundation
  A protocol for receiving asynchronous updates and events from the SpotDraft utility classes.
  
  Conform to this protocol and pass an instance to `SpotDraftManager.initialize()` to receive
- real-time feedback on the utils' state, such as data loading, acceptance changes,
+ real-time feedback on the utility's state, such as data loading, acceptance changes,
  submission success, or errors. All methods are guaranteed to be called on the main actor.
  */
 @MainActor
@@ -28,12 +28,12 @@ public protocol ClickwrapListener: AnyObject {
     func onAcceptanceChange(policyId: Int, isAccepted: Bool)
     
     /**
-     Called whenever the overall acceptance status of all *required* policies changes.
+     Called whenever the overall acceptance status of all policies changes.
      This is particularly useful for enabling or disabling a primary action button (e.g., "Submit", "Continue").
      
-     - Parameter allAccepted: `true` if all required policies are now accepted; otherwise, `false`.
+     - Parameter allAccepted: `true` if all policies are now accepted; otherwise, `false`.
      */
-    func onAllRequiredAcceptedChange(allAccepted: Bool)
+    func onAllAcceptedChange(allAccepted: Bool)
     
     /**
      Called when the acceptance data has been successfully submitted to the SpotDraft API.
@@ -43,7 +43,7 @@ public protocol ClickwrapListener: AnyObject {
     func onSubmitSuccessful(submissionPublicId: String?)
     
     /**
-     Called when a non-recoverable error occurs within the utils.
+     Called when a non-recoverable error occurs within the utility.
      Use this callback to display an appropriate error message to the user or for logging purposes.
      
      - Parameter error: The `ClickwrapError` that occurred.

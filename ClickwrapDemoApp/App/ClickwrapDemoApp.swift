@@ -1,5 +1,4 @@
 import SwiftUI
-
 /**
  The main entry point for the Clickwrap Demo Application.
  */

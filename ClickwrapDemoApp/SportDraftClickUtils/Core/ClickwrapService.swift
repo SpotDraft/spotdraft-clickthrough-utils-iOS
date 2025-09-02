@@ -1,18 +1,18 @@
 import Foundation
 
 /**
- An internal class that orchestrates core business logic and state management.
+ An internal class that orchestrates core business logic and state management for clickwrap interactions.
  
  This service acts as an intermediary between the public `SpotDraftManager` and the
  data layer (`ClickwrapRepository`). It is responsible for holding the current `Clickwrap` state,
- applying updates, and ensuring validation rules are enforced.
+ applying updates, and managing policy acceptance.
  */
 internal final class ClickwrapService {
     
     /// The data repository responsible for fetching and submitting clickwrap data.
     private let repository: ClickwrapRepository
     
-    /// The current, in-memory representation of the loaded clickwrap data. This is the single source of truth for the utils' state.
+    /// The current, in-memory representation of the loaded clickwrap data. This is the single source of truth for the utility's state.
     private(set) var clickwrap: Clickwrap?
     
     /**
@@ -33,15 +33,15 @@ internal final class ClickwrapService {
     }
     
     /**
-     Validates the current state and submits the user's acceptance to the repository.
+     Submits the user's acceptance of the currently loaded policies to the repository.
      - Parameter userIdentifier: A unique string identifying the user.
      - Returns: An optional `String` containing the submission's public ID upon success.
      - Throws: `ClickwrapError.notInitialized` if the clickwrap data has not been loaded, or
-              `ClickwrapError.policiesNotAccepted` if validation fails.
+              `ClickwrapError.policiesNotAccepted` if not all policies are accepted (where applicable).
      */
     func submitAcceptance(userIdentifier: String) async throws -> String? {
         guard let data = clickwrap else { throw ClickwrapError.notInitialized }
-        guard validateAllRequiredAccepted() else { throw ClickwrapError.policiesNotAccepted }
+        guard validateAllAccepted() else { throw ClickwrapError.policiesNotAccepted }
         
         return try await repository.submitAcceptance(
             userIdentifier: userIdentifier,
@@ -68,7 +68,9 @@ internal final class ClickwrapService {
     
     /**
      Updates the `isViewed` state for a specific agreement in the local `clickwrap` model.
-     - Parameter agreementId: The ID of the agreement to mark as viewed.
+     - Parameters:
+       - agreementId: The ID of the agreement to mark as viewed.
+       - url: The URL of the agreement document that was opened.
      */
     func markAgreementAsViewed(agreementId: Int, url: URL) {
         guard var currentData = clickwrap else { return }
@@ -93,11 +95,11 @@ internal final class ClickwrapService {
         
         switch currentData.displayType {
         case .singleCheckbox:
-            let allRequiredPolicies = currentData.policies.filter(\.isRequired)
-            let shouldAcceptAll = !validateAllRequiredAccepted()
+            // For single checkbox, toggling any policy toggles all policies.
+            let shouldAcceptAll = !validateAllAccepted()
             
             var updatedPolicies: [Policy] = []
-            for i in currentData.policies.indices where currentData.policies[i].isRequired {
+            for i in currentData.policies.indices {
                 currentData.policies[i].isAccepted = shouldAcceptAll
                 updatedPolicies.append(currentData.policies[i])
             }
@@ -105,6 +107,7 @@ internal final class ClickwrapService {
             return updatedPolicies
             
         case .multipleCheckboxes:
+            // For multiple checkboxes, toggle only the specific policy.
             if let index = currentData.policies.firstIndex(where: { $0.id == policyId }) {
                 currentData.policies[index].isAccepted.toggle()
                 let updatedPolicy = currentData.policies[index]
@@ -114,7 +117,7 @@ internal final class ClickwrapService {
             return nil
             
         case .inline:
-            // No action needed for inline display type
+            // No action needed for inline display type, as acceptance is automatic.
             return nil
             
         case .unknown:
@@ -123,12 +126,13 @@ internal final class ClickwrapService {
     }
     
     /**
-     Validates if all policies marked as `isRequired` have been accepted.
+     Validates if all policies requiring acceptance have been accepted.
      This method serves as the single source of truth for overall acceptance status.
-     - Returns: `true` if all required policies are accepted, `false` otherwise.
+     - Returns: `true` if all applicable policies are accepted, `false` otherwise.
      */
-    func validateAllRequiredAccepted() -> Bool {
+    func validateAllAccepted() -> Bool {
         guard let policies = clickwrap?.policies else { return false }
-        return policies.filter { $0.isRequired }.allSatisfy { $0.isAccepted }
+        // All policies must be accepted, as the 'required' concept is removed.
+        return policies.allSatisfy { $0.isAccepted }
     }
 }

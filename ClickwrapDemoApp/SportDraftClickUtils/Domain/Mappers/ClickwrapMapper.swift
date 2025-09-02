@@ -54,8 +54,7 @@ internal enum ClickwrapMapper {
                 displayTitle: displayTitle.isEmpty ? (raw.currentVersion.name ?? UtilsConstants.Defaults.policyTitle) : displayTitle,
                 attributedString: policyAttributedString,
                 versionId: raw.currentVersion.id,
-                isAccepted: false,
-                isRequired: raw.isRequired ?? true
+                isAccepted: false
             )
         } ?? []
 
