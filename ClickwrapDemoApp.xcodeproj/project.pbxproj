@@ -29,17 +29,6 @@
 		A3B6E9252E66B1A500FC52F6 /* ClickwrapDemoAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ClickwrapDemoAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		A3A8E9DC2E5C828900C85276 /* Exceptions for "ReadmeAssets" folder in "ClickwrapDemoApp" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				img_inline_view.png,
-				img_single_view.png,
-			);
-			target = A34BECAF2E5C7F16002EA157 /* ClickwrapDemoApp */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		A34BECB22E5C7F16002EA157 /* ClickwrapDemoApp */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
@@ -48,9 +37,6 @@
 		};
 		A3A8E9D52E5C827000C85276 /* ReadmeAssets */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				A3A8E9DC2E5C828900C85276 /* Exceptions for "ReadmeAssets" folder in "ClickwrapDemoApp" target */,
-			);
 			path = ReadmeAssets;
 			sourceTree = "<group>";
 		};
