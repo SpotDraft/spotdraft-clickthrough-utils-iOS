@@ -2,7 +2,7 @@
   <img src="https://api.spotdraft.com/static/images/logo-blue.svg" width="350" alt="SpotDraft Logo">
 </p>
 
-<h1>SpotDraft Clickwrap iOS SDK</h1>
+<h1>SpotDraft Clickwrap iOS Utils</h1>
 
 <p>
   A lightweight, headless, and modern Swift library for integrating legally-binding SpotDraft Clickwrap agreements into any iOS application.
@@ -19,20 +19,20 @@
 ---
 ## Overview
 
-The **SpotDraft Clickwrap iOS SDK** offers a clean, secure, and scalable way to embed legally-compliant consent flows directly into your native iOS apps.  
-Built as a **headless SDK**, it manages backend communication, data normalization, and state handling — allowing you to focus on delivering seamless user experiences while maintaining airtight legal compliance.
+The **SpotDraft Clickwrap iOS Utils** offers a clean, secure, and scalable way to embed legally-compliant consent flows directly into your native iOS apps.  
+Built as a **headless Utils**, it manages backend communication, data normalization, and state handling — allowing you to focus on delivering seamless user experiences while maintaining airtight legal compliance.
 
 ## What is SpotDraft Clickwrap?
 
 A **clickwrap** agreement is a legally binding digital contract where users provide consent by tapping a button or selecting a checkbox (e.g., *“I agree to the Terms of Service”*).
 
 SpotDraft empowers you to **create, publish, and track** these agreements from a centralized dashboard.  
-This SDK acts as the bridge between your dashboard configuration and your app UI — enabling you to present legal terms and capture user consent effortlessly.
+This Utils acts as the bridge between your dashboard configuration and your app UI — enabling you to present legal terms and capture user consent effortlessly.
 
-## Why This SDK?
+## Why This Utils?
 
 Integrating legal agreements can be **time-consuming, error-prone, and repetitive**.  
-This SDK abstracts the complexity by providing:
+This Utils abstracts the complexity by providing:
 
 -  Event-driven consent flow
 -  Automated backend communication
@@ -47,7 +47,7 @@ Simply integrate, bind events, and you're ready to go — **no legal boilerplate
 
 | Feature | Description |
 |--------|-------------|
-| Dynamic & Headless | Retrieves clickwrap configuration directly from your SpotDraft dashboard. The SDK handles logic and data, while you retain full control over UI implementation. |
+| Dynamic & Headless | Retrieves clickwrap configuration directly from your SpotDraft dashboard. The Utils handles logic and data, while you retain full control over UI implementation. |
 | Modern & Asynchronous | Built using Swift's `async/await` for safe, performant, and non-blocking execution. |
 | Event-Driven Architecture | Utilizes a `ClickwrapListener` protocol to stream real-time events such as state changes, success callbacks, and error updates for seamless UI integration. |
 | Typed Error Handling | Offers a clearly-defined `ClickwrapError` enum for predictable, structured, and efficient error management. |
@@ -75,7 +75,7 @@ This SDK is designed to work seamlessly with:
 
 It does **not** rely on third-party libraries, ensuring compatibility and stability across enterprise-level applications.
 
-# Integrating SpotDraft's iOS Clickwrap SDK: A Step-by-Step Guide
+# Integrating SpotDraft's iOS Clickwrap Utils: A Step-by-Step Guide
 
 This guide provides a clear, step-by-step walkthrough for integrating the SpotDraft Clickwrap SDK into your iOS application. Follow these instructions to manage legal agreements and capture user consent seamlessly.
 
@@ -95,7 +95,7 @@ This guide provides a clear, step-by-step walkthrough for integrating the SpotDr
 4.  Inside the package, create and **Publish** at least one legal agreement.
 5.  Go to the **Clickthrough Settings** tab to find your **Clickwrap ID**.
 
-### 3. Initialize the SDK
+### 3. Initialize the Utils
 
 The `SpotDraftManager` is a singleton that manages the entire clickwrap lifecycle. Initialize it once when your application launches, typically in your `App`'s `init()` method or class where you want to get agreements.
 
@@ -105,7 +105,7 @@ The `SpotDraftManager` is a singleton that manages the entire clickwrap lifecycl
 struct YourApp: App {
     init() {
         do {
-            // 1. Configure the SDK with your specific details.
+            // 1. Configure the Utils with your specific details.
             let config = ClickwrapConfig(
                 // Replace with the actual ID from your SpotDraft account.
                 clickwrapId: "YOUR_CLICKWRAP_ID",
@@ -153,7 +153,7 @@ class YourViewModel: ObservableObject, ClickwrapListener {
     /// Called when the clickwrap data is successfully loaded and ready.
     func onReady(clickwrap: Clickwrap) { }
 
-    /// Triggered when a user accepts or un-accepts a specific policy.
+    /// Triggered when a user accepts or un-accepts a specific agreement.
     func onAcceptanceChange(policyId: Int, isAccepted: Bool) { }
 
     /// Fired when the state of all required policies changes.
@@ -229,9 +229,7 @@ private func renderClickwrapContent(for clickwrap: Clickwrap) -> some View {
 ```
 > ### Important Note on UI Control
 > The SpotDraft Clickwrap SDK is **headless** — it provides only core functionality for managing agreements and handling events.  
-> 
 > It **does not include any UI components**, allowing you to build a custom experience that fits your app’s design.  
-> 
 > **Example:** Refer to the [`PolicyRow`](https://github.com/tequity-tech/spotdraft-ios-clickwrap-impl/blob/main/ClickwrapDemoApp/Components/PolicyRow.swift) in the `ClickwrapDemoApp` for a sample implementation of a single policy display.
 
 
@@ -351,6 +349,61 @@ A protocol for receiving events from the `SpotDraftManager`. All methods are cal
 
 ---
 
+## Demo Tour
+
+A complete walkthrough of the SpotDraft Clickwrap SDK demo app, showcasing the full consent lifecycle — from initial registration to post-login policy re-acceptance.
+
+<table>
+<tr>
+
+<!-- Left Column: GIF -->
+<td width="50%" align="center" valign="top">
+  <img 
+    src="https://github.com/tequity-tech/spotdraft-ios-clickwrap-impl/blob/main/ReadmeAssets/video_sample_app_working_flow.gif?raw=true" 
+    alt="SpotDraft Clickwrap iOS SDK Demo" 
+    width="90%" 
+    style="border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);" 
+  />
+</td>
+
+<!-- Right Column: App Flow Content -->
+<td width="50%" valign="top" style="padding-left: 20px;">
+
+###  Application Flow
+
+### 1. Register Screen — New User Onboarding
+- **Show Policies:** Displays required agreements (Terms of Service, Privacy Policy) as interactive checkboxes.
+>
+- **Accept & Submit:** "Sign Up" enabled only after consent; recorded using the user’s email.
+>
+- **Test Configurations:** Config Panel allows switching `clickwrapId` and testing different policy setups instantly.
+
+### 2. Login Screen — Authentication
+- **Enter Credentials:** Email and password login.
+>
+- **Navigate to Home:** Successful login redirects to Home Screen.
+
+### 3. Home Screen — Policy Re-Acceptance
+- **Check for Updates:** Automatically verifies if the user must accept updated policies.
+>
+- **Handle Results:**  
+  - No updates → user continues normally.  
+  - Updates available → dialog prompts acceptance before proceeding.
+
+</td>
+</tr>
+</table>
+
+
+### How to Run the Demo
+
+1.  Clone this repository.
+2.  Open `ClickwrapDemoApp.xcodeproj` in Xcode.
+3.  Select the `ClickwrapDemoApp` scheme and a simulator.
+4.  **Build and Run (Cmd+R)**.
+
+---
+
 ## Architecture Overview
 
 The utility follows a clean, unidirectional data flow, ensuring a predictable and maintainable state management lifecycle.
@@ -438,24 +491,28 @@ sequenceDiagram
 
 ## Error Handling and Edge Cases
 
-Proper error handling is crucial for a good user experience. The SDK provides a typed `ClickwrapError` enum to make this easy.
+Proper error handling is crucial for a good user experience. The Utils provides a typed `ClickwrapError` enum to make this easy.
 
 | Error                         | When It Occurs                                       | How to Handle                                                                                             |
 | :---------------------------- | :--------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
-| `notInitialized`              | Calling an SDK method before `initialize()`.         | Ensure `initialize()` is called successfully at app launch. This is a programmer error.                   |
+| `notInitialized`              | Calling an Utils method before `initialize()`.         | Ensure `initialize()` is called successfully at app launch. This is a programmer error.                   |
 | `networkUnavailable`          | The device has no internet connection.               | Display a "No Internet" message to the user and provide a "Retry" button that calls `loadClickwrap()` again. |
 | `apiError`                    | The SpotDraft API returned an error (e.g., 404, 500). | Log the error for debugging. If it's a 404, your `clickwrapId` is likely wrong. Otherwise, show a generic error. |
 | `policiesNotAccepted`         | Calling `submitAcceptance()` before all required policies are accepted. | This should be prevented by disabling the submit button. Use the `onAllAcceptedChange` listener for this. |
-| `decodingError` / `invalidResponse` | The data from the API was malformed.             | This usually indicates an issue with the SDK or API. Log the error and show a generic failure message.      |
+| `decodingError` / `invalidResponse` | The data from the API was malformed.             | This usually indicates an issue with the Utils or API. Log the error and show a generic failure message.      |
 
 ---
 
 ## Best Practices
 
 -   **Initialize Once**: Call `SpotDraftManager.initialize()` only once when your application starts. Your `App`'s `init()` is the perfect place.
+>
 -   **Use a Stable `userIdentifier`**: When calling `submitAcceptance` or `checkForPolicyReAcceptance`, use a persistent and unique identifier for the user, such as their email address or a database UUID. Avoid using temporary or changing values.
--   **Centralize Logic in a ViewModel**: Do not call the SDK directly from your SwiftUI `View`. Use a `ViewModel` to manage state, conform to `ClickwrapListener`, and handle all interactions with the `SpotDraftManager`.
+>
+-   **Centralize Logic in a ViewModel**: Do not call the Utils directly from your SwiftUI `View`. Use a `ViewModel` to manage state, conform to `ClickwrapListener`, and handle all interactions with the `SpotDraftManager`.
+>
 -   **Provide Clear Feedback**: Always show loading indicators (`ProgressView`) during network operations and display clear error messages to the user when something goes wrong.
+>
 -   **Secure Your Configuration**: Avoid hardcoding your `clickwrapId` directly in your source code. Use a secure method like a `.xcconfig` file or an obfuscation tool to store sensitive credentials.
 
 ---
@@ -471,58 +528,7 @@ Proper error handling is crucial for a good user experience. The SDK provides a 
 
 ---
 
-## Demo Tour
-
-A complete walkthrough of the SpotDraft Clickwrap SDK demo app, showcasing the full consent lifecycle — from initial registration to post-login policy re-acceptance.
-
-<table>
-<tr>
-
-<!-- Left Column: GIF -->
-<td width="50%" align="center" valign="top">
-  <img 
-    src="https://github.com/tequity-tech/spotdraft-ios-clickwrap-impl/blob/refactor/ReadmeAssets/video_sample_app_working_flow.gif?raw=true" 
-    alt="SpotDraft Clickwrap iOS SDK Demo" 
-    width="90%" 
-    style="border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);" 
-  />
-</td>
-
-<!-- Right Column: App Flow Content -->
-<td width="50%" valign="top" style="padding-left: 20px;">
-
-###  Application Flow
-
-### 1. Register Screen — New User Onboarding
-- **Show Policies:** Displays required agreements (Terms of Service, Privacy Policy) as interactive checkboxes.  
-- **Accept & Submit:** "Sign Up" enabled only after consent; recorded using the user’s email.  
-- **Test Configurations:** Config Panel allows switching `clickwrapId` and testing different policy setups instantly.
-
-### 2. Login Screen — Authentication
-- **Enter Credentials:** Email and password login.  
-- **Navigate to Home:** Successful login redirects to Home Screen.
-
-### 3. Home Screen — Policy Re-Acceptance
-- **Check for Updates:** Automatically verifies if the user must accept updated policies.  
-- **Handle Results:**  
-  - No updates → user continues normally.  
-  - Updates available → dialog prompts acceptance before proceeding.
-
-</td>
-</tr>
-</table>
-
-
-### How to Run the Demo
-
-1.  Clone this repository.
-2.  Open `ClickwrapDemoApp.xcodeproj` in Xcode.
-3.  Select the `ClickwrapDemoApp` scheme and a simulator.
-4.  **Build and Run (Cmd+R)**.
-
----
-
 ## Contact & Support
 
--   For issues with the SDK, please [open a GitHub issue](https://github.com/tequity-tech/spotdraft-ios-clickwrap-impl/issues).
+-   For issues with the Utils, please [open a GitHub issue](https://github.com/tequity-tech/spotdraft-ios-clickwrap-impl/issues).
 -   For questions about your SpotDraft account, please contact [support@spotdraft.com](mailto:support@spotdraft.com).
