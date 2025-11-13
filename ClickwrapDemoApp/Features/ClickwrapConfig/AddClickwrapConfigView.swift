@@ -310,10 +310,11 @@ private struct AddEditConfigView: View {
                     
                     // Domain field
                     EditTextField(placeholder: Strings.domainPlaceholder, text: $domain)
-                        .onChange(of: domain) { newValue in
+                        .onChange(of: domain) { oldValue, newValue in
                             domain = newValue.lowercased()
                             domainError = nil
                         }
+
                     if let error = domainError { ErrorMessage(message: error) }
                     
                     // Cluster dropdown

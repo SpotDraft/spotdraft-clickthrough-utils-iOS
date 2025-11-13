@@ -7,7 +7,7 @@ import Foundation
 /// on the clickwrap's state. This includes events like successful data loading, changes in
 /// policy acceptance, overall acceptance status, submission results, agreement viewing,
 /// or encountered errors.
-public protocol ClickwrapListener: AnyObject { // Add AnyObject to make it a class-only protocol
+public protocol ClickwrapListener: AnyObject {
     /// Called when the clickwrap data has been successfully loaded from the API.
     /// This is the primary signal that the UI can now be rendered with the fetched
     /// clickwrap configuration.
