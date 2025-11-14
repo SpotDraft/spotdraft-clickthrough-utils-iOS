@@ -10,9 +10,8 @@ internal class NetworkUtils {
 
     /// Checks if the device currently has an active internet connection.
     ///
-    /// - Parameter context: The `UIApplication` context (though not directly used for network check, kept for API consistency).
     /// - Returns: `true` if network is available, `false` otherwise.
-    public static func isNetworkAvailable(context: UIApplication) -> Bool {
+    public static func isNetworkAvailable() -> Bool {
         let monitor = NWPathMonitor()
         let semaphore = DispatchSemaphore(value: 0)
         var isConnected = false

@@ -117,7 +117,7 @@ struct YourApp: App {
 
             // 2. Initialize the manager with the configuration.
             // This sets up the singleton for use throughout your app.
-            try SpotDraftManager.initialize(application: .shared, config: config)
+            try SpotDraftManager.initialize(config: config)
 
         } catch {
             // If initialization fails, it's a critical error.
@@ -322,7 +322,7 @@ The main singleton for interacting with the utility.
 
 | Method                                               | Description                                                                                             |
 | :--------------------------------------------------- | :------------------------------------------------------------------------------------------------------ |
-| `initialize(application:config:)`                    | **(Required)** Configures and initializes the manager. Must be called once before any other method.     |
+| `initialize(config:)`                    | **(Required)** Configures and initializes the manager. Must be called once before any other method.     |
 | `setClickwrapListener(listener:)`                    | Sets the object that will receive callbacks for clickwrap events.                                       |
 | `loadClickwrap()`                                    | Asynchronously fetches the clickwrap configuration from the SpotDraft API.                              |
 | `togglePolicyAcceptance(policyId:)`                  | Toggles the acceptance state of a specific policy.                                                      |

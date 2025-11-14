@@ -153,7 +153,7 @@ class RegisterViewModel: ObservableObject, ClickwrapListener {
                 domain: domain,
                 enableLogging: true
             )
-            try SpotDraftManager.initialize(application: .shared, config: config)
+            try SpotDraftManager.initialize(config: config)
             SpotDraftManager.setClickwrapListener(listener: self)
             SpotDraftManager.loadClickwrap()
         } catch {

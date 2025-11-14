@@ -32,8 +32,7 @@ internal class ClickwrapService {
     /// - Throws: `ClickwrapError.apiError` If the API returns an error status.
     /// - Throws: `ClickwrapError.invalidResponse` If the API response structure is unexpected or incomplete.
     func loadClickwrap() async throws {
-        let appContext = try SpotDraftManager.getAppContext()
-        guard NetworkUtils.isNetworkAvailable(context: appContext) else {
+        guard NetworkUtils.isNetworkAvailable() else {
             Logger.log(logLevel: .error, "\(UtilsConstants.LogCore.tagNetworkClient): \(UtilsConstants.ErrorMessages.errorNetworkUnavailable)")
             throw ClickwrapError.networkUnavailable
         }
@@ -62,8 +61,7 @@ internal class ClickwrapService {
     /// - Throws: `ClickwrapError.apiError` If the API returns an error status during submission.
     /// - Throws: `ClickwrapError.decodingError` If the submission response cannot be parsed.
     func submitAcceptance(userIdentifier: String) async throws -> String? {
-        let appContext = try SpotDraftManager.getAppContext()
-        guard NetworkUtils.isNetworkAvailable(context: appContext) else {
+        guard NetworkUtils.isNetworkAvailable() else {
             Logger.log(logLevel: .error, "\(UtilsConstants.LogCore.tagNetworkClient): \(UtilsConstants.ErrorMessages.errorNetworkUnavailable)")
             throw ClickwrapError.networkUnavailable
         }
@@ -205,8 +203,7 @@ internal class ClickwrapService {
     func checkConsentStatus(userIdentifier: String) async throws -> ConsentStatusResponse {
         Logger.info(String(format: UtilsConstants.LogCore.clickwrapServiceCheckConsentStatus, userIdentifier, clickwrap?.publicId ?? "N/A"))
 
-        let appContext = try SpotDraftManager.getAppContext()
-        guard NetworkUtils.isNetworkAvailable(context: appContext) else {
+        guard NetworkUtils.isNetworkAvailable() else {
             Logger.log(logLevel: .error, "\(UtilsConstants.LogCore.tagNetworkClient): \(UtilsConstants.ErrorMessages.errorNetworkUnavailable)")
             throw ClickwrapError.networkUnavailable
         }

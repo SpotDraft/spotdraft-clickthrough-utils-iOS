@@ -8,8 +8,6 @@ import UIKit
 /// It is designed to be thread-safe and ensures that callbacks are delivered on the main thread.
 public class SpotDraftManager {
 
-    private static var applicationContext: UIApplication?
-
     /// The internal service instance that handles core business logic and data operations.
     private static var actualServiceInstance: ClickwrapService?
 
@@ -19,32 +17,15 @@ public class SpotDraftManager {
     /// Private initializer to enforce singleton pattern.
     private init() {}
 
-    /// Returns the application context. Throws an exception if the manager has not been initialized.
-    internal static func getAppContext() throws -> UIApplication {
-        guard let context = applicationContext else {
-            throw ClickwrapError.notInitialized
-        }
-        return context
-    }
-
     /// Initializes the SpotDraftManager with the necessary configuration.
     /// This method must be called successfully before any other util functions are used.
     ///
     /// - Parameters:
-    ///   - application: The Android `Application` context. This is crucial to prevent memory leaks.
     ///   - config: The `ClickwrapConfig` containing API credentials and settings.
     /// - Throws: `ClickwrapError.invalidConfig` If the provided `ClickwrapConfig` is invalid (e.g., `clickwrapId` is empty).
     public static func initialize(
-        application: UIApplication,
         config: ClickwrapConfig
     ) throws {
-        self.applicationContext = application
-        // Defensive check: Ensure context is not null after assignment
-        if self.applicationContext == nil {
-            let error = ClickwrapError.unknownError(message: UtilsConstants.ErrorMessages.managerNullContext)
-            Logger.error(error.localizedDescription)
-            throw error
-        }
         Logger.isEnabled = config.enableLogging
         Logger.info(UtilsConstants.LogCore.managerInitializing)
 
@@ -324,7 +305,6 @@ public class SpotDraftManager {
         Logger.info(UtilsConstants.LogCore.managerShuttingDown)
         actualServiceInstance = nil
         actualListenerInstance = nil
-        applicationContext = nil
         Logger.info(UtilsConstants.LogCore.managerShutdownComplete)
     }
 }
