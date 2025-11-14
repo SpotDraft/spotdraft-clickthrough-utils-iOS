@@ -211,9 +211,11 @@ public class SpotDraftManager {
     ) {
         Logger.info(String(format: UtilsConstants.LogCore.managerCheckReacceptance, userIdentifier))
         guard let currentService = actualServiceInstance else {
-            actualListenerInstance?.onPolicyReAcceptanceStatus(
-                result: .error(error: .notInitialized)
-            )
+            Task { @MainActor in
+                actualListenerInstance?.onPolicyReAcceptanceStatus(
+                    result: .error(error: .notInitialized)
+                )
+            }
             return
         }
 
@@ -265,8 +267,11 @@ public class SpotDraftManager {
                     }
                 }
             } catch {
-                notifyError(ClickwrapError.unknownError(message: error.localizedDescription))
-                actualListenerInstance?.onPolicyReAcceptanceStatus(result: .error(error: ClickwrapError.unknownError(message: error.localizedDescription)))
+                let anError = ClickwrapError.unknownError(message: error.localizedDescription)
+                notifyError(anError)
+                Task { @MainActor in
+                    actualListenerInstance?.onPolicyReAcceptanceStatus(result: .error(error: anError))
+                }
             }
         }
     }

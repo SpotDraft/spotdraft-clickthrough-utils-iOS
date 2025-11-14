@@ -97,9 +97,9 @@ struct Strings {
     // MARK: - Clusters
     static let usCluster = "US"
     static let euCluster = "EU"
-    static let auCluster = "AU"
-    static let caCluster = "CA"
+    static let meCluster = "ME"
     static let inCluster = "IN"
+    static let inDevCluster = "IN_DEV"
 
     // MARK: - SF Symbols
     static let trash = "trash"

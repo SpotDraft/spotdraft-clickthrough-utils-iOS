@@ -14,14 +14,13 @@ public class NetworkClient {
     private let jsonDecoder: JSONDecoder
     
     /// Initializes a new `NetworkClient` instance.
-    ///
-    /// - Parameters:
-    ///   - baseURL: The base URL for all API requests (e.g., "https://api.example.com").
-    ///   - defaultHeaders: A dictionary of HTTP headers that will be included in every request by default.
-    ///   - urlSession: The `URLSession` instance to use for network requests. Defaults to `URLSession.shared`.
-    ///   - jsonEncoder: The `JSONEncoder` instance for encoding request bodies. Defaults to a new `JSONEncoder`.
-    ///   - jsonDecoder: The `JSONDecoder` instance for decoding response bodies. Defaults to a new `JSONDecoder`.
-    public init(baseURL: String, defaultHeaders: [String: String], urlSession: URLSession = .shared, jsonEncoder: JSONEncoder = JSONEncoder(), jsonDecoder: JSONDecoder = JSONDecoder()) {
+    public init(
+        baseURL: String,
+        defaultHeaders: [String: String],
+        urlSession: URLSession = .shared,
+        jsonEncoder: JSONEncoder = JSONEncoder(),
+        jsonDecoder: JSONDecoder = JSONDecoder()
+    ) {
         self.baseURL = baseURL
         self.defaultHeaders = defaultHeaders
         self.urlSession = urlSession
@@ -29,24 +28,10 @@ public class NetworkClient {
         self.jsonDecoder = jsonDecoder
     }
     
-    /// Sends an HTTP request to the specified `endpoint` and decodes the JSON response
-    /// into an object of type `T`. This is the primary method for all API interactions.
-    ///
-    /// This is a generic asynchronous function, allowing the type `T` to be determined at compile-time,
-    /// which is crucial for `JSONDecoder` without requiring a `Class` reference.
-    ///
-    /// - Parameters:
-    ///   - endpoint: The `APIEndpoint` object defining the target path and HTTP method.
-    ///   - body: An optional `Encodable` object representing the request body for POST/PUT requests.
-    ///             If provided, the request will include this as a JSON payload.
-    /// - Returns: The decoded response object of type `T` if the request is successful (2xx status code).
-    /// - Throws:
-    ///   - `ClickwrapError.apiError`: If the API returns a non-2xx HTTP status code,
-    ///                                 containing the status code and optionally the error body.
-    ///   - `ClickwrapError.decodingError`: If the server response cannot be deserialized into type `T`
-    ///                                      due to malformed JSON or a mismatch with the data model.
-    ///   - `ClickwrapError.networkError`: For other underlying networking issues (e.g., DNS lookup failure, timeout).
+    /// Sends an HTTP request and returns decoded response of type `T`.
     public func send<T: Decodable>(endpoint: APIEndpoint, body: Encodable? = nil) async throws -> T {
+        
+        // Build URL
         guard var urlComponents = URLComponents(string: baseURL) else {
             throw ClickwrapError.invalidConfig(message: "Invalid base URL")
         }
@@ -56,13 +41,16 @@ public class NetworkClient {
             throw ClickwrapError.invalidConfig(message: "Invalid endpoint path")
         }
         
+        // Build Request
         var request = URLRequest(url: url)
         request.httpMethod = endpoint.method.rawValue
         
+        // Add headers
         for (key, value) in defaultHeaders {
             request.addValue(value, forHTTPHeaderField: key)
         }
         
+        // Add body
         if let body = body {
             request.addValue(UtilsConstants.Headers.contentTypeJsonValue, forHTTPHeaderField: "Content-Type")
             do {
@@ -72,22 +60,37 @@ public class NetworkClient {
             }
         }
         
-        // ✅ Log full request
+        // Log request
         logRequest(request, body: body)
         
         Logger.info(String(format: UtilsConstants.LogCore.infoRequesting, request.httpMethod ?? "UNKNOWN", request.url?.absoluteString ?? "UNKNOWN"))
         
-        let (data, response) = try await urlSession.data(for: request)
+        // Perform request — fully wrapped in do/catch
+        let data: Data
+        let response: URLResponse
         
+        do {
+            (data, response) = try await urlSession.data(for: request)
+        } catch let urlError as URLError {
+            // Map specific URLError codes if desired
+            Logger.error("Network request failed: \(urlError.localizedDescription)")
+            throw ClickwrapError.networkError(underlyingError: urlError)
+        } catch {
+            Logger.error("Request failed with unknown error: \(error.localizedDescription)")
+            throw ClickwrapError.networkError(underlyingError: error)
+        }
+        
+        // Ensure HTTPURLResponse exists
         guard let httpResponse = response as? HTTPURLResponse else {
             let errorMessage = "\(UtilsConstants.ErrorMessages.errorRequestFailed) \(request.httpMethod ?? "UNKNOWN") \(request.url?.absoluteString ?? "UNKNOWN") Invalid server response"
             Logger.error(errorMessage)
             throw ClickwrapError.networkError(underlyingError: URLError(.badServerResponse))
         }
         
-        // ✅ Log full response
+        // Log response
         logResponse(httpResponse, data: data)
         
+        // Check HTTP Status Codes
         guard (200...299).contains(httpResponse.statusCode) else {
             let errorBody = String(data: data, encoding: .utf8) ?? "(empty)"
             let errorMessage = "\(UtilsConstants.ErrorMessages.errorRequestFailed) \(request.httpMethod ?? "UNKNOWN") \(request.url?.absoluteString ?? "UNKNOWN") HTTP \(httpResponse.statusCode) - \(errorBody)"
@@ -95,8 +98,12 @@ public class NetworkClient {
             throw ClickwrapError.apiError(statusCode: httpResponse.statusCode, body: errorBody)
         }
         
-        Logger.info(String(format: UtilsConstants.LogCore.infoRequestSuccess, request.httpMethod ?? "UNKNOWN", request.url?.absoluteString ?? "UNKNOWN", httpResponse.statusCode))
+        Logger.info(String(format: UtilsConstants.LogCore.infoRequestSuccess,
+                           request.httpMethod ?? "UNKNOWN",
+                           request.url?.absoluteString ?? "UNKNOWN",
+                           httpResponse.statusCode))
         
+        // Decode Response
         do {
             return try jsonDecoder.decode(T.self, from: data)
         } catch {
@@ -105,15 +112,11 @@ public class NetworkClient {
     }
 }
 
+
 // MARK: - Logging Helpers
 
 private extension NetworkClient {
     
-    /// Logs the details of an outgoing `URLRequest`.
-    ///
-    /// - Parameters:
-    ///   - request: The `URLRequest` that is about to be sent.
-    ///   - body: The `Encodable` request body, if any.
     func logRequest(_ request: URLRequest, body: Encodable?) {
         Logger.debug("➡️ -------- API REQUEST --------")
         Logger.debug("URL: " + (request.url?.absoluteString ?? ""))
@@ -131,11 +134,6 @@ private extension NetworkClient {
         Logger.debug("➡️ ----------------------------")
     }
     
-    /// Logs the details of an incoming `HTTPURLResponse`.
-    ///
-    /// - Parameters:
-    ///   - response: The `HTTPURLResponse` received from the server.
-    ///   - data: The raw `Data` received in the response body.
     func logResponse(_ response: HTTPURLResponse, data: Data) {
         Logger.debug("⬅️ -------- API RESPONSE --------")
         Logger.debug("Status: \(response.statusCode)")
@@ -151,10 +149,6 @@ private extension NetworkClient {
         Logger.debug("⬅️ -----------------------------")
     }
     
-    /// Attempts to pretty-print JSON `Data` into a readable string.
-    ///
-    /// - Parameter data: The JSON `Data` to pretty-print.
-    /// - Returns: A pretty-printed JSON string, or `nil` if the data is not valid JSON.
     func prettyJSON(_ data: Data) -> String? {
         guard let object = try? JSONSerialization.jsonObject(with: data),
               let jsonData = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted]),
@@ -162,10 +156,6 @@ private extension NetworkClient {
         return string
     }
     
-    /// Masks sensitive information in HTTP headers for logging purposes.
-    ///
-    /// - Parameter request: The `URLRequest` whose headers are to be masked.
-    /// - Returns: A dictionary of headers with sensitive values replaced by "***MASKED***".
     func maskSensitiveHeaders(_ request: URLRequest) -> [String: String] {
         var headers = request.allHTTPHeaderFields ?? [:]
         let sensitiveKeys = ["Authorization", "X-API-Key", "token"]

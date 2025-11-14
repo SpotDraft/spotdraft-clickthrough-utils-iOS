@@ -250,11 +250,11 @@ private struct AddEditConfigView: View {
     @State private var domainError: String?
     
     private let clusters = [
+        Strings.inCluster,
+        Strings.inDevCluster,
         Strings.usCluster,
         Strings.euCluster,
-        Strings.auCluster,
-        Strings.caCluster,
-        Strings.inCluster
+        Strings.meCluster
     ]
     
     // MARK: - Initialization

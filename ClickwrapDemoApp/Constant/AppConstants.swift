@@ -27,35 +27,25 @@ struct AppConstants {
     /// The default base URL for the API.
     static let defaultBaseUrl = "https://api.spotdraft.com"
     
-    // MARK: - Cluster Enum
-    
-    /// An enumeration of the available API clusters.
-    /// This ensures type safety and prevents errors from using incorrect string literals.
-    enum Cluster: String {
-        case us = "US"
-        case eu = "EU"
-        case au = "AU"
-        case ca = "CA"
-        case `in` = "IN"
-        
-        /// The base URL for the selected cluster.
-        var baseUrl: String {
-            switch self {
-            case .us: return "https://api.spotdraft.com"
-            case .eu: return "https://api.eu.spotdraft.com"
-            case .au: return "https://api.au.spotdraft.com"
-            case .ca: return "https://api.ca.spotdraft.com"
-            case .in: return "https://api.in.spotdraft.com"
-            }
-        }
-    }
-    
     // MARK: - URL Utility
 
     /// Returns the base URL for the specified cluster.
     /// - Parameter selectedCluster: The string representation of the selected cluster.
     /// - Returns: The base URL for the cluster, or the default URL if the cluster is not found.
     static func getBaseUrlForCluster(selectedCluster: String) -> String {
-        return Cluster(rawValue: selectedCluster)?.baseUrl ?? defaultBaseUrl
+        switch selectedCluster.uppercased() {
+        case "IN":
+            return "https://api.in.spotdraft.com/"
+        case "IN_DEV":
+            return "https://api.in.dev.spotdraft.com/"
+        case "EU":
+            return "https://api.eu.spotdraft.com/"
+        case "ME":
+            return "https://api.me.spotdraft.com/"
+        case "US":
+            return "https://api.spotdraft.com/"
+        default:
+            return AppConstants.defaultBaseUrl
+        }
     }
 }

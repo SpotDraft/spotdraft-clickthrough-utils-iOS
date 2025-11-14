@@ -33,6 +33,9 @@ struct HomeView: View {
                     // Show either a loading indicator or a message
                     if viewModel.isLoading || viewModel.isCheckingPolicies {
                         loadingView
+                    } else if let errorMessage = viewModel.errorMessage {
+                        ErrorMessage(message: errorMessage)
+                            .transition(.opacity)
                     } else if let message = viewModel.policyCheckMessage {
                         messageView(message)
                     }
