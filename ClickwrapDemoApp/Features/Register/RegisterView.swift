@@ -133,7 +133,7 @@ struct RegisterView: View {
     private var clickwrapSection: some View {
         VStack {
             if let clickwrap = viewModel.clickwrap {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 16) {
                     ForEach(clickwrap.policies, id: \.id) { policy in
                         PolicyRow(
                             isChecked: policy.isAccepted,

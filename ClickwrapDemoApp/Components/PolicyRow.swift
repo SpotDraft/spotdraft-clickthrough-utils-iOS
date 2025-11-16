@@ -1,242 +1,268 @@
 import SwiftUI
 import UIKit
 
-// MARK: - UIColor Extension
-
-/// This extension provides a utility to convert a `UIColor` to a hexadecimal string representation.
-/// It is used to ensure that the text color in the `AttributedText` view matches the system's
-/// label color, which is essential for supporting both light and dark modes.
-///
-/// Note: This extension could be moved to a dedicated `Extensions` directory for better
-/// project organization.
-extension UIColor {
-    /// Converts the `UIColor` to a hexadecimal string.
-    /// - Returns: A hexadecimal string representation of the color, or `nil` if the color components cannot be retrieved.
-    func toHex() -> String? {
-        var red: CGFloat = 0
-        var green: CGFloat = 0
-        var blue: CGFloat = 0
-        var alpha: CGFloat = 0
-        
-        guard getRed(&red, green: &green, blue: &blue, alpha: &alpha) else {
-            return nil
-        }
-        
-        let rgb = (Int)(red * 255) << 16 | (Int)(green * 255) << 8 | (Int)(blue * 255)
-        return String(format: "#%06x", rgb)
-    }
-}
-
 // MARK: - PolicyRow
-
-/// A view that displays a single policy, including a checkbox for consent and a text view
-/// for the policy content. The content is rendered as an attributed string, allowing for
-// rich text formatting and embedded links.
+/// A SwiftUI view that displays a single policy with an optional checkbox and tappable agreement links.
+/// It combines a checkbox (for user consent) with an `AttributedText` view that renders HTML content
+/// and highlights specific agreements as interactive links.
 struct PolicyRow: View {
-    // MARK: - Properties
-    
+    /// Indicates whether the policy's checkbox is currently checked.
     var isChecked: Bool
+    /// The policy object containing content and metadata.
     let policy: Policy
+    /// A list of agreements associated with the policy, used to create tappable links within the content.
     let agreements: [Agreement]
+    /// The display type of the policy row, which can affect the visibility of the checkbox.
     let displayType: DisplayType
+    /// A closure to be called when the checkbox is toggled.
     let onToggle: () -> Void
+    /// A closure to be called when an agreement link within the text is clicked.
+    /// Parameters: (agreementId: Int, publicUrl: String)
     let onAgreementClick: (Int, String) -> Void
-    
-    @State private var textHeight: CGFloat = 0
-    
-    // MARK: - Body
-    
+
+    /// State variable to hold the dynamically calculated height of the `AttributedText` view.
+    @State private var height: CGFloat = .zero
+
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
+            // Display the checkbox only if the display type is not .inline
             if displayType != .inline {
-                // Checkbox for toggling consent
                 Button(action: onToggle) {
-                    Image(systemName: isChecked ? Strings.checkmarkSquareFill : Strings.square)
+                    Image(systemName: isChecked ? "checkmark.square.fill" : "square")
                         .font(.system(size: 20))
                         .foregroundColor(isChecked ? .accentColor : .secondary)
                 }
-                .padding(.top, 2)
+                .padding(.top, 3) // Adjust padding to align with text
             }
-            
-            // Attributed text for the policy content
+
+            // AttributedText view to render HTML content with tappable links
             AttributedText(
                 htmlString: policy.content,
                 agreements: agreements,
                 onAgreementClick: onAgreementClick,
-                height: $textHeight
+                dynamicHeight: $height
             )
-            .frame(maxWidth: .infinity, minHeight: textHeight, alignment: .leading)
-            .opacity(displayType != .inline && !isChecked ? 0.7 : 1.0)
+            // Ensure the text view takes available width and uses the dynamic height
+            .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
+            // Reduce opacity if the policy is not checked and not inline, to visually indicate it's not fully active
+            .opacity(displayType != .inline && !isChecked ? 0.7 : 1)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-// MARK: - AttributedText
 
-/// A `UIViewRepresentable` that wraps a `UITextView` to display an HTML string with
-/// embedded links. It handles link interactions and dynamically adjusts its height based on the content.
+// MARK: - AttributedText
+/// A `UIViewRepresentable` that wraps a `UITextView` to display HTML content
+/// and make specific agreement titles tappable links. It also dynamically adjusts its height.
 struct AttributedText: UIViewRepresentable {
-    // MARK: - Properties
-    
+    /// The HTML string content to be displayed.
     let htmlString: String
+    /// An array of `Agreement` objects, used to identify and create links for agreement titles within the HTML.
     let agreements: [Agreement]
+    /// A closure called when an agreement link is tapped.
     let onAgreementClick: (Int, String) -> Void
-    @Binding var height: CGFloat
-    
-    // MARK: - UIViewRepresentable
-    
-    func makeUIView(context: Context) -> LinkHandlingTextView {
-        let textView = LinkHandlingTextView()
-        textView.isEditable = false
-        textView.isScrollEnabled = false
-        textView.backgroundColor = .clear
-        textView.delegate = context.coordinator
-        textView.textContainerInset = .zero
-        textView.textDragInteraction?.isEnabled = false
-        textView.dataDetectorTypes = []
-        textView.textContainer.lineFragmentPadding = 0
-        textView.textContainer.maximumNumberOfLines = 0
-        textView.textContainer.lineBreakMode = .byWordWrapping
-        textView.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        
-        textView.linkTextAttributes = [
-            .foregroundColor: UIColor.systemBlue,
-            .underlineStyle: NSUnderlineStyle.single.rawValue
-        ]
-        
-        return textView
-    }
-    
-    func updateUIView(_ uiView: LinkHandlingTextView, context: Context) {
-        Task {
-            let attributedString = await makeAttributedString()
-            await MainActor.run {
-                uiView.attributedText = attributedString
-                
-                // Adjust the height of the view to fit the content
-                let size = uiView.sizeThatFits(CGSize(width: uiView.bounds.width, height: .greatestFiniteMagnitude))
-                if height != size.height {
-                    height = size.height
-                }
-            }
-        }
-    }
-    
+    /// A binding to a CGFloat that will be updated with the intrinsic height of the `UITextView`.
+    @Binding var dynamicHeight: CGFloat
+
+    /// Creates the coordinator object that acts as the `UITextViewDelegate`.
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
     }
-    
-    // MARK: - Attributed String Generation
-    
-    /// Creates an `NSAttributedString` from the HTML string, applying styles and embedding links.
-    private func makeAttributedString() async -> NSAttributedString {
-        var processedHtmlString = htmlString
-        
-        // Replace common double arrow HTML entities and Unicode characters with a single right arrow
-        processedHtmlString = processedHtmlString.replacingOccurrences(of: "&raquo;", with: "&rarr;")
-        processedHtmlString = processedHtmlString.replacingOccurrences(of: "&#x21D2;", with: "&rarr;")
-        processedHtmlString = processedHtmlString.replacingOccurrences(of: "&#8658;", with: "&rarr;")
-        processedHtmlString = processedHtmlString.replacingOccurrences(of: "»", with: "→")
-        processedHtmlString = processedHtmlString.replacingOccurrences(of: "⇒", with: "→")
-        processedHtmlString = processedHtmlString.replacingOccurrences(of: "≫", with: "→")
-        
-        let styledHtml = """
-        <style>
-            body {
-                \(Strings.fontFamilySystem)
-                color: \(UIColor.label.toHex() ?? Strings.defaultHexColor);
-                word-wrap: break-word;
-                white-space: normal;
+
+    /// Creates and configures the `FixedTextView` (a subclass of `UITextView`).
+    func makeUIView(context: Context) -> FixedTextView {
+        let tv = FixedTextView()
+        tv.delegate = context.coordinator
+        tv.backgroundColor = .clear
+        tv.isScrollEnabled = false
+        tv.isEditable = false
+        // isSelectable must be true for links to be tappable.
+        // Unwanted selection behavior is mitigated by disabling the long-press gesture in `FixedTextView`.
+        tv.isSelectable = true
+        tv.isUserInteractionEnabled = true // Ensure user interaction is enabled for links
+
+        // Remove default padding for precise layout
+        tv.textContainerInset = .zero
+        tv.textContainer.lineFragmentPadding = 0
+
+        // Define the appearance of tappable links
+        tv.linkTextAttributes = [
+            .foregroundColor: UIColor.systemBlue,
+            .underlineStyle: NSUnderlineStyle.single.rawValue
+        ]
+
+        return tv
+    }
+
+    /// Updates the `UITextView` with new data from SwiftUI.
+    func updateUIView(_ uiView: FixedTextView, context: Context) {
+        // Build the attributed string from HTML and agreement data
+        let attr = buildAttributed()
+        uiView.attributedText = attr
+
+        // Asynchronously update the height after layout to avoid SwiftUI layout warnings
+        DispatchQueue.main.async {
+            uiView.setNeedsLayout()
+            uiView.layoutIfNeeded()
+
+            // Set text container size to calculate intrinsic height
+            uiView.textContainer.size = CGSize(
+                width: uiView.bounds.width,
+                height: .greatestFiniteMagnitude
+            )
+            uiView.layoutManager.ensureLayout(for: uiView.textContainer)
+
+            // Calculate the actual height needed for the content
+            let size = uiView.sizeThatFits(
+                CGSize(width: uiView.bounds.width, height: .greatestFiniteMagnitude)
+            )
+
+            // Update the binding if the height has changed
+            if dynamicHeight != size.height {
+                dynamicHeight = size.height
             }
+        }
+    }
+
+    // MARK: - Build attributed
+    /// Converts the HTML string into an `NSAttributedString` and embeds tappable links for agreements.
+    private func buildAttributed() -> NSAttributedString {
+        // Wrap HTML content with a basic style to ensure consistent font and color
+        let html = """
+        <style>
+        body {
+            font-family: -apple-system;
+            color: #000000;
+            word-wrap: break-word;
+        }
         </style>
-        \(processedHtmlString)
+        \(htmlString)
         """
-        
-        guard let data = styledHtml.data(using: .utf8),
-              let attributedString = try? NSMutableAttributedString(
-                  data: data,
-                  options: [.documentType: NSAttributedString.DocumentType.html],
-                  documentAttributes: nil
-              ) else {
+
+        // Convert HTML string to NSAttributedString
+        guard let data = html.data(using: String.Encoding.utf8),
+              let attr = try? NSMutableAttributedString(
+                    data: data,
+                    options: [.documentType: NSAttributedString.DocumentType.html],
+                    documentAttributes: nil) else {
+            // Fallback to plain string if HTML conversion fails
             return NSAttributedString(string: htmlString)
         }
-        
-        // Apply paragraph style and font size
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.lineSpacing = 5
-        
-        attributedString.enumerateAttributes(in: NSRange(location: 0, length: attributedString.length)) { attributes, range, _ in
-            var newAttributes = attributes
-            if let font = attributes[.font] as? UIFont {
-                newAttributes[.font] = font.withSize(18)
+
+        // Apply consistent font size and paragraph styling
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineSpacing = 4 // Add line spacing for better readability
+
+        attr.beginEditing()
+        attr.enumerateAttributes(in: NSRange(location: 0, length: attr.length)) { attrs, range, _ in
+            var new = attrs
+
+            // Adjust font size
+            if let f = new[.font] as? UIFont {
+                new[.font] = f.withSize(16) // Set a consistent font size
             }
-            newAttributes[.paragraphStyle] = paragraphStyle
-            attributedString.setAttributes(newAttributes, range: range)
+
+            new[.paragraphStyle] = paragraph
+            attr.setAttributes(new, range: range)
         }
-        
-        // Sort agreements by title length in descending order to match longer titles first
-        let sortedAgreements = agreements.sorted { $0.title.count > $1.title.count }
-        
-        // Embed links for agreements
-        let fullText = attributedString.string
-        for agreement in sortedAgreements {
-            if let _ = agreement.publicUrl {
-                var searchRange = fullText.startIndex..<fullText.endIndex
-                while let range = fullText.range(of: agreement.title, options: .caseInsensitive, range: searchRange) {
-                    let nsRange = NSRange(range, in: fullText)
-                    attributedString.addAttribute(.link, value: "\(Strings.agreementScheme)\(agreement.id)", range: nsRange)
-                    searchRange = range.upperBound..<fullText.endIndex
+
+        // Add agreement links by searching for agreement titles in the attributed string
+        let full = attr.string // Get the plain string representation for searching
+
+        for a in agreements {
+            guard a.publicUrl != nil else { continue }
+
+            // Use a regular expression with word boundaries (\b) to match the exact agreement title.
+            // This prevents incorrectly matching a title that is a substring of another (e.g., "testing" in "testing98").
+            let pattern = "\\b\(NSRegularExpression.escapedPattern(for: a.title))\\b"
+            
+            do {
+                let regex = try NSRegularExpression(pattern: pattern, options: .caseInsensitive)
+                let matches = regex.matches(in: full, options: [], range: NSRange(location: 0, length: full.utf16.count))
+
+                for match in matches {
+                    // Embed a custom URL scheme ("agreement://") with the agreement ID
+                    attr.addAttribute(
+                        NSAttributedString.Key.link,
+                        value: "agreement://\(a.id)",
+                        range: match.range
+                    )
                 }
+            } catch {
+                // Log the error if regex fails, though it's unlikely with the escaped pattern.
+                print("Regex error for pattern \(pattern): \(error.localizedDescription)")
             }
         }
-        
-        return attributedString
+
+        attr.endEditing()
+        return attr
     }
-    
-    // MARK: - Coordinator
-    
-    /// The coordinator for the `AttributedText` view, responsible for handling `UITextViewDelegate` callbacks.
+
+    // MARK: Coordinator
+    /// A coordinator class to act as the `UITextViewDelegate` for `AttributedText`.
     class Coordinator: NSObject, UITextViewDelegate {
-        var parent: AttributedText
-        
+        let parent: AttributedText
+
         init(_ parent: AttributedText) {
             self.parent = parent
         }
-        
-        /// Handles interactions with URLs in the text view.
-        func textView(_ textView: UITextView, shouldInteractWith url: URL, in characterRange: NSRange) -> Bool {
-            textView.selectedTextRange = nil
-            
-            // Handle custom agreement links
-            if url.scheme == "agreement", let host = url.host, let agreementId = Int(host) {
-                if let agreement = parent.agreements.first(where: { $0.id == agreementId }),
-                   let link = agreement.publicUrl {
-                    parent.onAgreementClick(agreementId, link)
-                }
-                return false
+
+        /// Handles interactions with URLs in the `UITextView`.
+        func textView(_ textView: UITextView,
+                      shouldInteractWith url: URL,
+                      in range: NSRange) -> Bool {
+            // Check if the tapped URL uses our custom "agreement" scheme
+            if url.scheme == "agreement",
+               let id = Int(url.host ?? ""), // Extract agreement ID from the host
+               let match = parent.agreements.first(where: { $0.id == id }), // Find the matching agreement
+               let link = match.publicUrl { // Ensure it has a public URL
+
+                // Call the onAgreementClick closure defined in the SwiftUI view
+                parent.onAgreementClick(id, link)
+                return false // Indicate that the UITextView should not handle the URL itself
             }
-            
-            // Allow default handling for other URLs
+
+            // For any other URL (e.g., http/https), let the UITextView handle it (e.g., open in Safari)
             return true
         }
     }
-    
-    // MARK: - LinkHandlingTextView
-    
-    /// A custom `UITextView` subclass that disables long-press gestures to prevent the
-    /// text selection menu from appearing.
-    class LinkHandlingTextView: UITextView {
-        override var canBecomeFirstResponder: Bool {
-            false
+}
+
+
+// MARK: - FixedTextView
+/// A custom subclass of `UITextView` designed to work within SwiftUI's `UIViewRepresentable`.
+/// It disables unwanted `UITextView` behaviors like scrolling, editing, and long-press gestures,
+/// and ensures proper layout for dynamic height calculation.
+class FixedTextView: UITextView {
+
+    /// Overrides `layoutSubviews` to ensure the text container's size is correctly set
+    /// for accurate content layout and height calculation.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+
+        // Set text container width to bounds width and height to a very large value
+        // to allow content to determine its natural height.
+        textContainer.size = CGSize(
+            width: bounds.width,
+            height: .greatestFiniteMagnitude
+        )
+
+        // Force layout manager to ensure all text is laid out.
+        layoutManager.ensureLayout(for: textContainer)
+    }
+
+    /// Prevents the `UITextView` from becoming the first responder, which would
+    /// typically bring up the keyboard or selection menu.
+    override var canBecomeFirstResponder: Bool { false }
+
+    /// Overrides `addGestureRecognizer` to disable specific unwanted gestures.
+    /// Currently, it disables `UILongPressGestureRecognizer` to prevent text selection
+    /// and the associated context menu.
+    override func addGestureRecognizer(_ gestureRecognizer: UIGestureRecognizer) {
+        // Disable UILongPressGestureRecognizer to prevent text selection and context menu
+        if gestureRecognizer is UILongPressGestureRecognizer {
+            gestureRecognizer.isEnabled = false
         }
-        
-        override func addGestureRecognizer(_ gestureRecognizer: UIGestureRecognizer) {
-            // Disable long-press gestures
-            if gestureRecognizer is UILongPressGestureRecognizer {
-                gestureRecognizer.isEnabled = false
-            }
-            super.addGestureRecognizer(gestureRecognizer)
-        }
+        super.addGestureRecognizer(gestureRecognizer)
     }
 }
