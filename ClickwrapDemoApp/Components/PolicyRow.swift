@@ -84,6 +84,8 @@ struct AttributedText: UIViewRepresentable {
         // Remove default padding for precise layout
         tv.textContainerInset = .zero
         tv.textContainer.lineFragmentPadding = 0
+        tv.textContainer.lineBreakMode = .byWordWrapping
+        tv.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
         // Define the appearance of tappable links
         tv.linkTextAttributes = [
