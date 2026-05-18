@@ -48,7 +48,7 @@ public class DefaultClickwrapRepository {
         }
     }
 
-    public func submitAcceptance(userIdentifier: String, clickwrapPublicId: String?, policies: [Policy], agreements: [Agreement]) async throws -> String? {
+    public func submitAcceptance(userIdentifier: String, clickwrapPublicId: String?, policies: [Policy], agreements: [Agreement], metadata: ClickwrapSubmitMetadata? = nil) async throws -> String? {
         Logger.info("\(UtilsConstants.LogCore.tagClickwrapRepo): Preparing to submit acceptance for user: \(userIdentifier)...") // Corrected
 
         let agreementsById = agreements.reduce(into: [Int: Agreement]()) { $0[$1.id] = $1 }
@@ -72,10 +72,21 @@ public class DefaultClickwrapRepository {
             Logger.debug("\(UtilsConstants.LogCore.tagClickwrapRepo): Submission payload details (policyId -> hasClicked): \(String(describing: debugPayload))") // Corrected
         }
 
+        // Map optional ClickwrapSubmitMetadata into AnyCodable dictionaries required by the request model.
+        let toAnyCodable: ([String: Any]?) -> [String: AnyCodable]? = { dict in
+            dict?.mapValues { AnyCodable($0) }
+        }
+
         let requestBody = SubmissionRequestModel(
             userIdentifier: userIdentifier,
             clickwrapPublicId: clickwrapPublicId,
-            agreements: agreementPayloads
+            agreements: agreementPayloads,
+            firstName: metadata?.firstName,
+            lastName: metadata?.lastName,
+            userEmail: metadata?.userEmail,
+            additionalCustomInformation: toAnyCodable(metadata?.additionalCustomInformation),
+            keyPointerInformation: toAnyCodable(metadata?.keyPointerInformation),
+            externalMetadata: toAnyCodable(metadata?.externalMetadata)
         )
 
         do {
@@ -97,12 +108,7 @@ public class DefaultClickwrapRepository {
     public func checkConsentStatus(userIdentifier: String) async throws -> ConsentStatusResponse {
         Logger.info("\(UtilsConstants.LogCore.tagClickwrapRepo): Checking consent status for user: \(userIdentifier) (Clickwrap ID: \(self.clickwrapId))") // Corrected
 
-        let requestBody = ConsentStatusRequest(
-            userIdentifier: userIdentifier,
-            additionalCustomInformation: nil,
-            keyPointerInformation: nil,
-            agreements: nil
-        )
+        let requestBody = ConsentStatusRequest(userIdentifier: userIdentifier)
 
         do {
             let response: ConsentStatusResponse = try await networkClient.send(endpoint: .consentStatusCheck(clickwrapId: clickwrapId), body: requestBody)

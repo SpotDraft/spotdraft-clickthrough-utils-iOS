@@ -60,7 +60,7 @@ internal class ClickwrapService {
     /// - Throws: `ClickwrapError.networkUnavailable` If there's an issue with the network during submission.
     /// - Throws: `ClickwrapError.apiError` If the API returns an error status during submission.
     /// - Throws: `ClickwrapError.decodingError` If the submission response cannot be parsed.
-    func submitAcceptance(userIdentifier: String) async throws -> String? {
+    func submitAcceptance(userIdentifier: String, metadata: ClickwrapSubmitMetadata? = nil) async throws -> String? {
         guard NetworkUtils.isNetworkAvailable() else {
             Logger.log(logLevel: .error, "\(UtilsConstants.LogCore.tagNetworkClient): \(UtilsConstants.ErrorMessages.errorNetworkUnavailable)")
             throw ClickwrapError.networkUnavailable
@@ -79,7 +79,8 @@ internal class ClickwrapService {
             userIdentifier: userIdentifier,
             clickwrapPublicId: data.publicId,
             policies: data.policies,
-            agreements: data.agreements
+            agreements: data.agreements,
+            metadata: metadata
         )
     }
 

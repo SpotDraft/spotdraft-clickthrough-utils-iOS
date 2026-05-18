@@ -155,9 +155,14 @@ public class SpotDraftManager {
     /// on the listener is called. If validation fails or an error occurs during submission,
     /// the `onError` method is called.
     ///
-    /// - Parameter userIdentifier: A unique string identifier for the user performing the submission.
+    /// - Parameters:
+    ///   - userIdentifier: A unique string identifier for the user performing the submission.
+    ///   - metadata: Optional metadata to enrich the consent record stored on the backend
+    ///               (first name, last name, email, custom information, key pointer information,
+    ///               and external metadata).  All fields within `metadata` are optional.
     public static func submitAcceptance(
-        userIdentifier: String
+        userIdentifier: String,
+        metadata: ClickwrapSubmitMetadata? = nil
     ) {
         Logger.info(String(format: UtilsConstants.LogCore.managerSubmittingAcceptance, userIdentifier))
         guard let currentService = actualServiceInstance else {
@@ -169,7 +174,7 @@ public class SpotDraftManager {
                 if !currentService.validateAllAccepted() {
                     throw ClickwrapError.policiesNotAccepted
                 }
-                let submissionId = try await currentService.submitAcceptance(userIdentifier: userIdentifier)
+                let submissionId = try await currentService.submitAcceptance(userIdentifier: userIdentifier, metadata: metadata)
                 await MainActor.run {
                     actualListenerInstance?.onSubmitSuccessful(submissionPublicId: submissionId)
                 }
